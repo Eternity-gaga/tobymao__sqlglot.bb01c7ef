@@ -1121,9 +1121,6 @@ class Parser(metaclass=_Parser):
             for p in ensure_collection(identified_property):
                 properties.append(p)
 
-        if properties:
-            return self.expression(exp.Properties, expressions=properties)
-
         return None
 
     def _parse_fallback(self, no=False) -> exp.Expression:
