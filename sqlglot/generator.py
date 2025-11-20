@@ -1867,7 +1867,9 @@ class Generator:
         )
 
     def tag_sql(self, expression: exp.Tag) -> str:
-        return f"{expression.args.get('prefix')}{self.sql(expression.this)}{expression.args.get('postfix')}"
+        this = self.sql(expression, "this")
+        expr = self.sql(expression, "expression")
+        return f"{this} = {expr}"
 
     def token_sql(self, token_type: TokenType) -> str:
         return self.TOKEN_MAPPING.get(token_type, token_type.name)
