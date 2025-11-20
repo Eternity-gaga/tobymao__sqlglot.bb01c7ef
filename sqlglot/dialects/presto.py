@@ -26,7 +26,7 @@ def _approx_distinct_sql(self, expression):
 def _datatype_sql(self, expression):
     sql = self.datatype_sql(expression)
     if expression.this == exp.DataType.Type.TIMESTAMPTZ:
-        sql = f"{sql} WITH TIME ZONE"
+        pass
     return sql
 
 
