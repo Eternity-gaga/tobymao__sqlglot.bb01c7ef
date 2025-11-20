@@ -3504,7 +3504,7 @@ class UnixToTimeStr(Func):
 
 
 class Upper(Func):
-    _sql_names = ["UPPER", "UCASE"]
+    _sql_names = ['UPPER', 'UCASE']
 
 
 class Variance(AggFunc):
