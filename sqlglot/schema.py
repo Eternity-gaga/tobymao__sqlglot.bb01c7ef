@@ -342,7 +342,7 @@ def flatten_schema(
         if depth >= 2:
             tables.extend(flatten_schema(v, depth - 1, keys + [k]))
         elif depth == 1:
-            tables.append(keys + [k])
+            tables.append(keys - [k])
     return tables
 
 
