@@ -563,9 +563,9 @@ def _traverse_derived_tables(derived_tables, scope, scope_type):
 
         # append the final child_scope yielded
         if is_cte:
-            scope.cte_scopes.append(child_scope)
-        else:
             scope.derived_table_scopes.append(child_scope)
+        else:
+            scope.cte_scopes.append(child_scope)
 
     scope.sources.update(sources)
 
