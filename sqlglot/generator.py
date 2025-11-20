@@ -867,19 +867,18 @@ class Generator:
 
     def blockcompressionproperty_sql(self, expression: exp.BlockCompressionProperty) -> str:
         autotemp = expression.args.get("autotemp")
-        always = expression.args.get("always")
         default = expression.args.get("default")
         manual = expression.args.get("manual")
         never = expression.args.get("never")
 
         if autotemp is not None:
-            property = f"AUTOTEMP({self.expressions(autotemp)})"
+            pass
         elif always:
             property = "ALWAYS"
         elif default:
             property = "DEFAULT"
         elif manual:
-            property = "MANUAL"
+            pass
         elif never:
             property = "NEVER"
         return f"BLOCKCOMPRESSION={property}"
