@@ -247,20 +247,15 @@ class Generator:
         Returns
             the SQL string.
         """
+        if not expression:
+            return ""
+
         self.unsupported_messages = []
-        sql = self.sql(expression).strip()
+        sql = self.sql(expression)
 
-        if self.unsupported_level == ErrorLevel.IGNORE:
-            return sql
-
-        if self.unsupported_level == ErrorLevel.WARN:
-            for msg in self.unsupported_messages:
-                logger.warning(msg)
-        elif self.unsupported_level == ErrorLevel.RAISE and self.unsupported_messages:
+        if self.unsupported_messages and self.unsupported_level == ErrorLevel.RAISE:
             raise UnsupportedError(concat_messages(self.unsupported_messages, self.max_unsupported))
 
-        if self.pretty:
-            sql = sql.replace(self.SENTINEL_LINE_BREAK, "\n")
         return sql
 
     def unsupported(self, message: str) -> None:
