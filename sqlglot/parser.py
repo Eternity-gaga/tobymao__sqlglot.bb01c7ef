@@ -3426,7 +3426,6 @@ class Parser(metaclass=_Parser):
 
         self._match(TokenType.COLUMN)
         exists_column = self._parse_exists(not_=True)
-        expression = self._parse_column_def(self._parse_field(any_token=True))
 
         if expression:
             expression.set("exists", exists_column)
