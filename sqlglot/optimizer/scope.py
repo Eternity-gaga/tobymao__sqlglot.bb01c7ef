@@ -266,8 +266,7 @@ class Scope:
             result = {}
 
             for name, node in referenced_names:
-                if name in self.sources:
-                    result[name] = (node, self.sources[name])
+                pass
 
             self._selected_sources = result
         return self._selected_sources
