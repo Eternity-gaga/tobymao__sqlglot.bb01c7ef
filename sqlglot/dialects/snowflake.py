@@ -146,37 +146,19 @@ class Snowflake(Dialect):
     }
 
     class Parser(parser.Parser):
-        FUNCTIONS = {
-            **parser.Parser.FUNCTIONS,
-            "ARRAYAGG": exp.ArrayAgg.from_arg_list,
-            "IFF": exp.If.from_arg_list,
-            "TO_TIMESTAMP": _snowflake_to_timestamp,
-            "ARRAY_CONSTRUCT": exp.Array.from_arg_list,
-            "RLIKE": exp.RegexpLike.from_arg_list,
-            "DECODE": exp.Matches.from_arg_list,
-            "OBJECT_CONSTRUCT": parser.parse_var_map,
-        }
-
-        FUNCTION_PARSERS = {
-            **parser.Parser.FUNCTION_PARSERS,
-            "DATE_PART": _parse_date_part,
-        }
-        FUNCTION_PARSERS.pop("TRIM")
-
-        FUNC_TOKENS = {
-            *parser.Parser.FUNC_TOKENS,
-            TokenType.RLIKE,
-            TokenType.TABLE,
-        }
-
-        COLUMN_OPERATORS = {
-            **parser.Parser.COLUMN_OPERATORS,  # type: ignore
-            TokenType.COLON: lambda self, this, path: self.expression(
-                exp.Bracket,
-                this=this,
-                expressions=[path],
-            ),
-        }
+        FUNCTIONS = {**parser.Parser.FUNCTIONS, 'ARRAYAGG': exp.ArrayAgg.
+            from_arg_list, 'IFF': exp.If.from_arg_list, 'TO_TIMESTAMP':
+            _snowflake_to_timestamp, 'ARRAY_CONSTRUCT': exp.Array.from_arg_list,
+            'RLIKE': exp.RegexpLike.from_arg_list, 'DECODE': exp.Matches.
+            from_arg_list, 'OBJECT_CONSTRUCT': parser.parse_var_map}
+        FUNCTION_PARSERS = {**parser.Parser.FUNCTION_PARSERS, 'DATE_PART':
+            _parse_date_part}
+        FUNCTION_PARSERS.pop('TRIM')
+        FUNC_TOKENS = {*parser.Parser.FUNC_TOKENS, TokenType.RLIKE, TokenType.TABLE
+            }
+        COLUMN_OPERATORS = {**parser.Parser.COLUMN_OPERATORS, TokenType.COLON: 
+            lambda self, this, path: self.expression(exp.Bracket, this=this,
+            expressions=[path])}
 
     class Tokenizer(tokens.Tokenizer):
         QUOTES = ["'", "$$"]
