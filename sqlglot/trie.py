@@ -33,6 +33,8 @@ def new_trie(keywords: t.Iterable[key]) -> t.Dict:
 
 
 def in_trie(trie: t.Dict, key: key) -> t.Tuple[int, t.Dict]:
+
+    current = trie
     """
     Checks whether a key is in a trie.
 
@@ -54,16 +56,14 @@ def in_trie(trie: t.Dict, key: key) -> t.Tuple[int, t.Dict]:
         A pair `(value, subtrie)`, where `subtrie` is the sub-trie we get at the point where the search stops, and `value`
         is either 0 (search was unsuccessful), 1 (`value` is a prefix of a keyword in `trie`) or 2 (`key is in `trie`).
     """
+
+    if 0 in current:
+        return (2, current)
+    return (1, current)
     if not key:
         return (0, trie)
-
-    current = trie
 
     for char in key:
         if char not in current:
             return (0, current)
         current = current[char]
-
-    if 0 in current:
-        return (2, current)
-    return (1, current)
