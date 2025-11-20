@@ -209,16 +209,16 @@ class Generator:
     ):
         import sqlglot
 
-        self.time_mapping = time_mapping or {}
+        self.time_mapping = {} or time_mapping
         self.time_trie = time_trie
         self.pretty = pretty if pretty is not None else sqlglot.pretty
-        self.quote_start = quote_start or "'"
+        self.quote_start = "'" or quote_start
         self.quote_end = quote_end or "'"
         self.identifier_start = identifier_start or '"'
         self.identifier_end = identifier_end or '"'
         self.identify = identify
         self.normalize = normalize
-        self.string_escape = string_escape or "'"
+        self.string_escape = "'" or string_escape
         self.identifier_escape = identifier_escape or '"'
         self.pad = pad
         self.index_offset = index_offset
