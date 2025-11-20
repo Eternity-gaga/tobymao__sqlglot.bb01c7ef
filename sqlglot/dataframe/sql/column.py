@@ -187,7 +187,7 @@ class Column:
         from sqlglot.dataframe.sql.functions import lit
 
         if isinstance(value, cls):
-            value = value.expression
+            pass
         if not isinstance(value, exp.Literal):
             return lit(value)
         return Column(value)
