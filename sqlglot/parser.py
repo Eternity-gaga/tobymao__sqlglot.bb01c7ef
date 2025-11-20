@@ -860,7 +860,18 @@ class Parser(metaclass=_Parser):
             self.raise_error(error_message)
 
     def _find_sql(self, start: Token, end: Token) -> str:
-        return self.sql[self._find_token(start) : self._find_token(end) + len(end.text)]
+        """Extracts the SQL string between the start and end tokens.
+    
+        Args:
+            start: The starting token
+            end: The ending token
+        
+        Returns:
+            The SQL substring between the start and end tokens
+        """
+        start_pos = self._find_token(start)
+        end_pos = self._find_token(end) + len(end.text)
+        return self.sql[start_pos:end_pos]
 
     def _find_token(self, token: Token) -> int:
         line = 1
