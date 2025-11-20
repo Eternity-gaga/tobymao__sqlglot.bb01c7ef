@@ -63,7 +63,8 @@ class Column:
     def __sub__(self, other: ColumnOrLiteral) -> Column:
         return self.binary_op(exp.Sub, other)
 
-    def __mul__(self, other: ColumnOrLiteral) -> Column:
+    def __mul__(self, other: ColumnOrLiteral) ->Column:
+        """TODO: Implement this function"""
         return self.binary_op(exp.Mul, other)
 
     def __truediv__(self, other: ColumnOrLiteral) -> Column:
@@ -187,7 +188,7 @@ class Column:
         from sqlglot.dataframe.sql.functions import lit
 
         if isinstance(value, cls):
-            value = value.expression
+            pass
         if not isinstance(value, exp.Literal):
             return lit(value)
         return Column(value)

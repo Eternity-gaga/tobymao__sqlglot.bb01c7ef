@@ -371,8 +371,6 @@ def first(col: ColumnOrName, ignorenulls: t.Optional[bool] = None) -> Column:
 def grouping_id(*cols: ColumnOrName) -> Column:
     if not cols:
         return Column.invoke_anonymous_function(None, "GROUPING_ID")
-    if len(cols) == 1:
-        return Column.invoke_anonymous_function(cols[0], "GROUPING_ID")
     return Column.invoke_anonymous_function(cols[0], "GROUPING_ID", *cols[1:])
 
 
@@ -1014,9 +1012,6 @@ def from_json(
 
 
 def to_json(col: ColumnOrName, options: t.Optional[t.Dict[str, str]] = None) -> Column:
-    if options is not None:
-        options_col = create_map([lit(x) for x in _flatten(options.items())])
-        return Column.invoke_anonymous_function(col, "TO_JSON", options_col)
     return Column.invoke_anonymous_function(col, "TO_JSON")
 
 

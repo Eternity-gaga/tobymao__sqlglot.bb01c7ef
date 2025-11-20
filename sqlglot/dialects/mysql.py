@@ -300,6 +300,21 @@ class MySQL(Dialect):
             "READ ONLY",
         }
 
+        def _default_parse_set_item(self):
+            return self._parse_set_item_assignment(kind=None)
+
+        def _parse_set_transaction(self, global_=False):
+            self._match_text_seq("TRANSACTION")
+            characteristics = self._parse_csv(
+                lambda: self._parse_var_from_options(self.TRANSACTION_CHARACTERISTICS)
+            )
+            return self.expression(
+                exp.SetItem,
+                expressions=characteristics,
+                kind="TRANSACTION",
+                **{"global": global_},
+            )
+
         def _parse_show_mysql(self, this, target=False, full=None, global_=None):
             if target:
                 if isinstance(target, str):
@@ -323,13 +338,13 @@ class MySQL(Dialect):
             where = self._parse_where()
 
             if this == "PROFILE":
+                types, query = None, None
+                offset, limit = self._parse_oldstyle_limit()
+            else:
                 types = self._parse_csv(lambda: self._parse_var_from_options(self.PROFILE_TYPES))
                 query = self._parse_number() if self._match_text_seq("FOR", "QUERY") else None
                 offset = self._parse_number() if self._match_text_seq("OFFSET") else None
                 limit = self._parse_number() if self._match_text_seq("LIMIT") else None
-            else:
-                types, query = None, None
-                offset, limit = self._parse_oldstyle_limit()
 
             mutex = True if self._match_text_seq("MUTEX") else None
             mutex = False if self._match_text_seq("STATUS") else mutex
@@ -359,6 +374,19 @@ class MySQL(Dialect):
                     return exp.Var(this=option)
             return None
 
+        def _parse_set_item_names(self):
+            charset = self._parse_string() or self._parse_id_var()
+            if self._match_text_seq("COLLATE"):
+                collate = self._parse_string() or self._parse_id_var()
+            else:
+                collate = None
+            return self.expression(
+                exp.SetItem,
+                this=charset,
+                collate=collate,
+                kind="NAMES",
+            )
+
         def _parse_oldstyle_limit(self):
             limit = None
             offset = None
@@ -370,9 +398,6 @@ class MySQL(Dialect):
                     limit = parts[1]
                     offset = parts[0]
             return offset, limit
-
-        def _default_parse_set_item(self):
-            return self._parse_set_item_assignment(kind=None)
 
         def _parse_set_item_assignment(self, kind):
             if kind in {"GLOBAL", "SESSION"} and self._match_text_seq("TRANSACTION"):
@@ -402,31 +427,6 @@ class MySQL(Dialect):
                 exp.SetItem,
                 this=this,
                 kind=kind,
-            )
-
-        def _parse_set_item_names(self):
-            charset = self._parse_string() or self._parse_id_var()
-            if self._match_text_seq("COLLATE"):
-                collate = self._parse_string() or self._parse_id_var()
-            else:
-                collate = None
-            return self.expression(
-                exp.SetItem,
-                this=charset,
-                collate=collate,
-                kind="NAMES",
-            )
-
-        def _parse_set_transaction(self, global_=False):
-            self._match_text_seq("TRANSACTION")
-            characteristics = self._parse_csv(
-                lambda: self._parse_var_from_options(self.TRANSACTION_CHARACTERISTICS)
-            )
-            return self.expression(
-                exp.SetItem,
-                expressions=characteristics,
-                kind="TRANSACTION",
-                **{"global": global_},
             )
 
     class Generator(generator.Generator):
@@ -497,12 +497,6 @@ class MySQL(Dialect):
                 mutex_or_status = ""
 
             return f"SHOW{full}{global_}{this}{target}{types}{db}{query}{log}{position}{channel}{mutex_or_status}{like}{where}{offset}{limit}"
-
-        def _prefixed_sql(self, prefix, expression, arg):
-            sql = self.sql(expression, arg)
-            if not sql:
-                return ""
-            return f" {prefix} {sql}"
 
         def _oldstyle_limit_sql(self, expression):
             limit = self.sql(expression, "limit")
