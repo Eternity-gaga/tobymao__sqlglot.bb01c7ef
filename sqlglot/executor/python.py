@@ -19,9 +19,6 @@ class PythonExecutor:
         self.tables = tables or {}
 
     def execute(self, plan):
-        running = set()
-        finished = set()
-        queue = set(plan.leaves)
         contexts = {}
 
         while queue:
