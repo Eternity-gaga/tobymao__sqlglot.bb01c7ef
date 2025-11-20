@@ -19,6 +19,9 @@ class Context:
     evaluation of aggregation functions.
     """
 
+    def eval_tuple(self, codes):
+        return tuple(self.eval(code) for code in codes)
+
     def __init__(self, tables: t.Dict[str, Table], env: t.Optional[t.Dict] = None) -> None:
         """
         Args
@@ -31,11 +34,60 @@ class Context:
         self.row_readers = {name: table.reader for name, table in tables.items()}
         self.env = {**ENV, **(env or {}), "scope": self.row_readers}
 
+    def add_columns(self, *columns: str) -> None:
+        for table in self.tables.values():
+            table.add_columns(*columns)
+
+    def __iter__(self):
+        self.env["scope"] = self.row_readers
+        for i in range(len(self.table.rows)):
+            for table in self.tables.values():
+                reader = table[i]
+            yield reader, self
+
     def eval(self, code):
         return eval(code, self.env)
 
-    def eval_tuple(self, codes):
-        return tuple(self.eval(code) for code in codes)
+    def set_row(self, row: t.Tuple) -> None:
+        for table in self.tables.values():
+            table.reader.row = row
+        self.env["scope"] = self.row_readers
+
+    def set_range(self, start: int, end: int) -> None:
+        for name in self.tables:
+            self.range_readers[name].range = range(start, end)
+        self.env["scope"] = self.range_readers
+
+    def __contains__(self, table: str) -> bool:
+        return table in self.tables
+
+    def table_iter(self, table: str) -> t.Iterator[t.Tuple[TableIter, Context]]:
+        self.env["scope"] = self.row_readers
+
+        for reader in self.tables[table]:
+            yield reader, self
+
+    def sort(self, key) -> None:
+        def sort_key(row: t.Tuple) -> t.Tuple:
+            self.set_row(row)
+            return self.eval_tuple(key)
+
+        self.table.rows.sort(key=sort_key)
+
+    def filter(self, condition) -> None:
+        rows = [reader.row for reader, _ in self if self.eval(condition)]
+
+        for table in self.tables.values():
+            table.rows = rows
+
+    @property
+    def columns(self) -> t.Tuple:
+        return self.table.columns
+
+    def set_index(self, index: int) -> None:
+        for table in self.tables.values():
+            table[index]
+        self.env["scope"] = self.row_readers
 
     @property
     def table(self) -> Table:
@@ -47,55 +99,3 @@ class Context:
                 if len(self._table.rows) != len(other.rows):
                     raise Exception(f"Rows are different.")
         return self._table
-
-    def add_columns(self, *columns: str) -> None:
-        for table in self.tables.values():
-            table.add_columns(*columns)
-
-    @property
-    def columns(self) -> t.Tuple:
-        return self.table.columns
-
-    def __iter__(self):
-        self.env["scope"] = self.row_readers
-        for i in range(len(self.table.rows)):
-            for table in self.tables.values():
-                reader = table[i]
-            yield reader, self
-
-    def table_iter(self, table: str) -> t.Iterator[t.Tuple[TableIter, Context]]:
-        self.env["scope"] = self.row_readers
-
-        for reader in self.tables[table]:
-            yield reader, self
-
-    def filter(self, condition) -> None:
-        rows = [reader.row for reader, _ in self if self.eval(condition)]
-
-        for table in self.tables.values():
-            table.rows = rows
-
-    def sort(self, key) -> None:
-        def sort_key(row: t.Tuple) -> t.Tuple:
-            self.set_row(row)
-            return self.eval_tuple(key)
-
-        self.table.rows.sort(key=sort_key)
-
-    def set_row(self, row: t.Tuple) -> None:
-        for table in self.tables.values():
-            table.reader.row = row
-        self.env["scope"] = self.row_readers
-
-    def set_index(self, index: int) -> None:
-        for table in self.tables.values():
-            table[index]
-        self.env["scope"] = self.row_readers
-
-    def set_range(self, start: int, end: int) -> None:
-        for name in self.tables:
-            self.range_readers[name].range = range(start, end)
-        self.env["scope"] = self.range_readers
-
-    def __contains__(self, table: str) -> bool:
-        return table in self.tables
