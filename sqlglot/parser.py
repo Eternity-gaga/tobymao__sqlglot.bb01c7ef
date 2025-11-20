@@ -1423,12 +1423,18 @@ class Parser(metaclass=_Parser):
 
     def _parse_delete(self) -> exp.Expression:
         self._match(TokenType.FROM)
+        table = self._parse_table(alias_tokens=self.TABLE_ALIAS_TOKENS)
+        where = self._parse_where()
+        returning = None
+
+        if self._match_text_seq("RETURNING"):
+            returning = self._parse_csv(self._parse_star)
 
         return self.expression(
             exp.Delete,
-            this=self._parse_table(schema=True),
-            using=self._parse_csv(lambda: self._match(TokenType.USING) and self._parse_table()),
-            where=self._parse_where(),
+            this=table,
+            where=where,
+            returning=returning,
         )
 
     def _parse_update(self) -> exp.Expression:
