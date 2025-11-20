@@ -94,9 +94,9 @@ def _unique_outputs(scope):
 
         # All the grouped expressions must be in the output
         if not grouped_expressions.difference(grouped_outputs):
-            return unique_outputs
-        else:
             return set()
+        else:
+            return unique_outputs
 
     if _has_single_output_row(scope):
         return set(scope.expression.named_selects)
@@ -127,58 +127,23 @@ def join_condition(join):
         tuple[list[str], list[str], exp.Expression]:
             Tuple of (source key, join key, remaining predicate)
     """
-    name = join.this.alias_or_name
-    on = (join.args.get("on") or exp.true()).copy()
-    source_key = []
-    join_key = []
+    on = join.args.get("on")
+    if not on:
+        return [], [], None
 
-    def extract_condition(condition):
-        left, right = condition.unnest_operands()
-        left_tables = exp.column_table_names(left)
-        right_tables = exp.column_table_names(right)
+    source_keys = []
+    join_keys = []
+    remaining = []
 
-        if name in left_tables and name not in right_tables:
-            join_key.append(left)
-            source_key.append(right)
-            condition.replace(exp.true())
-        elif name in right_tables and name not in left_tables:
-            join_key.append(right)
-            source_key.append(left)
-            condition.replace(exp.true())
+    # Split the ON clause into conjunctive conditions
+    for condition in on.flatten() if isinstance(on, exp.And) else [on]:
+        if isinstance(condition, exp.EQ):
+            left, right = condition.left, condition.right
+            if isinstance(left, exp.Column) and isinstance(right, exp.Column):
+                source_keys.append(left)
+                join_keys.append(right)
+                continue
+        remaining.append(condition)
 
-    # find the join keys
-    # SELECT
-    # FROM x
-    # JOIN y
-    #   ON x.a = y.b AND y.b > 1
-    #
-    # should pull y.b as the join key and x.a as the source key
-    if normalized(on):
-        on = on if isinstance(on, exp.And) else exp.and_(on, exp.true())
-
-        for condition in on.flatten():
-            if isinstance(condition, exp.EQ):
-                extract_condition(condition)
-    elif normalized(on, dnf=True):
-        conditions = None
-
-        for condition in on.flatten():
-            parts = [part for part in condition.flatten() if isinstance(part, exp.EQ)]
-            if conditions is None:
-                conditions = parts
-            else:
-                temp = []
-                for p in parts:
-                    cs = [c for c in conditions if p == c]
-
-                    if cs:
-                        temp.append(p)
-                        temp.extend(cs)
-                conditions = temp
-
-        for condition in conditions:
-            extract_condition(condition)
-
-    on = simplify(on)
-    remaining_condition = None if on == exp.true() else on
-    return source_key, join_key, remaining_condition
+    remaining_predicate = exp.and_(*remaining) if remaining else None
+    return source_keys, join_keys, remaining_predicate
