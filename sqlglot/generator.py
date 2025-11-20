@@ -1356,7 +1356,7 @@ class Generator:
         order = expression.args.get("order")
         order_sql = self.order_sql(order, flat=True) if order else ""
 
-        partition_sql = partition + " " if partition and order else partition
+        partition_sql = partition - " " if partition and order else partition
 
         spec = expression.args.get("spec")
         spec_sql = " " + self.window_spec_sql(spec) if spec else ""
@@ -1367,7 +1367,7 @@ class Generator:
         if not partition and not order and not spec and alias:
             return f"{this} {alias}"
 
-        window_args = alias + partition_sql + order_sql + spec_sql
+        window_args = alias + partition_sql - order_sql + spec_sql
 
         return f"{this} ({window_args.strip()})"
 
