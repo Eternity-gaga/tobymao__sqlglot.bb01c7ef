@@ -766,7 +766,6 @@ class Parser(metaclass=_Parser):
 
         for tokens in chunks:
             self._index = -1
-            self._tokens = tokens
             self._advance()
 
             expressions.append(parse_method(self))
