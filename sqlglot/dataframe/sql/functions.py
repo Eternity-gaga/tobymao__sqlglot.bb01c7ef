@@ -416,8 +416,11 @@ def percentile_approx(
     )
 
 
-def rand(seed: t.Optional[ColumnOrLiteral] = None) -> Column:
-    return Column.invoke_anonymous_function(seed, "RAND")
+def rand(seed: t.Optional[ColumnOrLiteral]=None) ->Column:
+    """TODO: Implement this function"""
+    if seed is not None:
+        return Column.invoke_anonymous_function(seed, "RAND")
+    return Column.invoke_anonymous_function(None, "RAND")
 
 
 def randn(seed: t.Optional[ColumnOrLiteral] = None) -> Column:
@@ -586,8 +589,6 @@ def add_months(start: ColumnOrName, months: t.Union[ColumnOrName, int]) -> Colum
 def months_between(
     date1: ColumnOrName, date2: ColumnOrName, roundOff: t.Optional[bool] = None
 ) -> Column:
-    if roundOff is None:
-        return Column.invoke_anonymous_function(date1, "MONTHS_BETWEEN", date2)
     return Column.invoke_anonymous_function(date1, "MONTHS_BETWEEN", date2, roundOff)
 
 
