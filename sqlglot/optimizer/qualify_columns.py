@@ -312,7 +312,6 @@ def _qualify_outputs(scope):
         elif not isinstance(selection, exp.Alias):
             alias_ = alias(exp.column(""), alias=selection.output_name or f"_col_{i}")
             alias_.set("this", selection)
-            selection = alias_
 
         if aliased_column:
             selection.set("alias", exp.to_identifier(aliased_column))
