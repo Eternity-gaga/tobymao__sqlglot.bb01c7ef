@@ -40,46 +40,63 @@ class Scope:
             a list of the left and right child scopes.
     """
 
-    def __init__(
-        self,
-        expression,
-        sources=None,
-        outer_column_list=None,
-        parent=None,
-        scope_type=ScopeType.ROOT,
-    ):
-        self.expression = expression
-        self.sources = sources or {}
-        self.outer_column_list = outer_column_list or []
-        self.parent = parent
-        self.scope_type = scope_type
-        self.subquery_scopes = []
-        self.derived_table_scopes = []
-        self.cte_scopes = []
-        self.union_scopes = []
-        self.clear_cache()
+    @property
+    def subqueries(self):
+        """
+        List of subqueries in this scope.
 
-    def clear_cache(self):
-        self._collected = False
-        self._raw_columns = None
-        self._derived_tables = None
-        self._tables = None
-        self._ctes = None
-        self._subqueries = None
-        self._selected_sources = None
-        self._columns = None
-        self._external_columns = None
-        self._join_hints = None
+        For example:
+            SELECT * FROM x WHERE a IN (SELECT ...) <- that's a subquery
 
-    def branch(self, expression, scope_type, chain_sources=None, **kwargs):
-        """Branch from the current scope to a new, inner scope"""
-        return Scope(
-            expression=expression.unnest(),
-            sources={**self.cte_sources, **(chain_sources or {})},
-            parent=self,
-            scope_type=scope_type,
-            **kwargs,
-        )
+        Returns:
+            list[exp.Subqueryable]: subqueries
+        """
+        self._ensure_collected()
+        return self._subqueries
+
+    def traverse(self):
+        """
+        Traverse the scope tree from this node.
+
+        Yields:
+            Scope: scope instances in depth-first-search post-order
+        """
+        for child_scope in itertools.chain(
+            self.cte_scopes, self.union_scopes, self.derived_table_scopes, self.subquery_scopes
+        ):
+            yield from child_scope.traverse()
+        yield self
+
+    def find(self, *expression_types, bfs=True):
+        """
+        Returns the first node in this scope which matches at least one of the specified types.
+
+        This does NOT traverse into subscopes.
+
+        Args:
+            expression_types (type): the expression type(s) to match.
+            bfs (bool): True to use breadth-first search, False to use depth-first.
+
+        Returns:
+            exp.Expression: the node which matches the criteria or None if no node matching
+            the criteria was found.
+        """
+        return next(self.find_all(*expression_types, bfs=bfs), None)
+
+    @property
+    def external_columns(self):
+        """
+        Columns that appear to reference sources in outer scopes.
+
+        Returns:
+            list[exp.Column]: Column instances that don't reference
+                sources in the current scope.
+        """
+        if self._external_columns is None:
+            self._external_columns = [
+                c for c in self.columns if c.table not in self.selected_sources
+            ]
+        return self._external_columns
 
     def _collect(self):
         self._tables = []
@@ -109,46 +126,44 @@ class Scope:
 
         self._collected = True
 
-    def _ensure_collected(self):
-        if not self._collected:
-            self._collect()
+    @property
+    def is_union(self):
+        """Determine if this scope is a union"""
+        return self.scope_type == ScopeType.UNION
 
-    def walk(self, bfs=True):
-        return walk_in_scope(self.expression, bfs=bfs)
+    def __init__(
+        self,
+        expression,
+        sources=None,
+        outer_column_list=None,
+        parent=None,
+        scope_type=ScopeType.ROOT,
+    ):
+        self.expression = expression
+        self.sources = sources or {}
+        self.outer_column_list = outer_column_list or []
+        self.parent = parent
+        self.scope_type = scope_type
+        self.subquery_scopes = []
+        self.derived_table_scopes = []
+        self.cte_scopes = []
+        self.union_scopes = []
+        self.clear_cache()
 
-    def find(self, *expression_types, bfs=True):
+    @property
+    def unqualified_columns(self):
         """
-        Returns the first node in this scope which matches at least one of the specified types.
-
-        This does NOT traverse into subscopes.
-
-        Args:
-            expression_types (type): the expression type(s) to match.
-            bfs (bool): True to use breadth-first search, False to use depth-first.
+        Unqualified columns in the current scope.
 
         Returns:
-            exp.Expression: the node which matches the criteria or None if no node matching
-            the criteria was found.
+             list[exp.Column]: Unqualified columns
         """
-        return next(self.find_all(*expression_types, bfs=bfs), None)
+        return [c for c in self.columns if not c.table]
 
-    def find_all(self, *expression_types, bfs=True):
-        """
-        Returns a generator object which visits all nodes in this scope and only yields those that
-        match at least one of the specified expression types.
-
-        This does NOT traverse into subscopes.
-
-        Args:
-            expression_types (type): the expression type(s) to match.
-            bfs (bool): True to use breadth-first search, False to use depth-first.
-
-        Yields:
-            exp.Expression: nodes
-        """
-        for expression, _, _ in self.walk(bfs=bfs):
-            if isinstance(expression, expression_types):
-                yield expression
+    def rename_source(self, old_name, new_name):
+        """Rename a source in this scope"""
+        columns = self.sources.pop(old_name or "", [])
+        self.sources[new_name] = columns
 
     def replace(self, old, new):
         """
@@ -164,6 +179,63 @@ class Scope:
         self.clear_cache()
 
     @property
+    def is_udtf(self):
+        """Determine if this scope is a UDTF (User Defined Table Function)"""
+        return self.scope_type == ScopeType.UDTF
+
+    def ref_count(self):
+        """
+        Count the number of times each scope in this tree is referenced.
+
+        Returns:
+            dict[int, int]: Mapping of Scope instance ID to reference count
+        """
+        scope_ref_count = defaultdict(lambda: 0)
+
+        for scope in self.traverse():
+            for _, source in scope.selected_sources.values():
+                scope_ref_count[id(source)] += 1
+
+        return scope_ref_count
+
+    def clear_cache(self):
+        self._collected = False
+        self._raw_columns = None
+        self._derived_tables = None
+        self._tables = None
+        self._ctes = None
+        self._subqueries = None
+        self._selected_sources = None
+        self._columns = None
+        self._external_columns = None
+        self._join_hints = None
+
+    def walk(self, bfs=True):
+        return walk_in_scope(self.expression, bfs=bfs)
+
+    @property
+    def is_subquery(self):
+        """Determine if this scope is a subquery"""
+        return self.scope_type == ScopeType.SUBQUERY
+
+    @property
+    def selects(self):
+        """
+        Select expressions of this scope.
+
+        For example, for the following expression:
+            SELECT 1 as a, 2 as b FROM x
+
+        The outputs are the "1 as a" and "2 as b" expressions.
+
+        Returns:
+            list[exp.Expression]: expressions
+        """
+        if isinstance(self.expression, exp.Union):
+            return self.expression.unnest().selects
+        return self.expression.selects
+
+    @property
     def tables(self):
         """
         List of tables in this scope.
@@ -175,15 +247,14 @@ class Scope:
         return self._tables
 
     @property
-    def ctes(self):
-        """
-        List of CTEs in this scope.
+    def is_derived_table(self):
+        """Determine if this scope is a derived table"""
+        return self.scope_type == ScopeType.DERIVED_TABLE
 
-        Returns:
-            list[exp.CTE]: ctes
-        """
-        self._ensure_collected()
-        return self._ctes
+    @property
+    def is_correlated_subquery(self):
+        """Determine if this scope is a correlated subquery"""
+        return bool(self.is_subquery and self.external_columns)
 
     @property
     def derived_tables(self):
@@ -199,19 +270,37 @@ class Scope:
         self._ensure_collected()
         return self._derived_tables
 
-    @property
-    def subqueries(self):
-        """
-        List of subqueries in this scope.
+    def _ensure_collected(self):
+        if not self._collected:
+            self._collect()
 
-        For example:
-            SELECT * FROM x WHERE a IN (SELECT ...) <- that's a subquery
+    @property
+    def selected_sources(self):
+        """
+        Mapping of nodes and sources that are actually selected from in this scope.
+
+        That is, all tables in a schema are selectable at any point. But a
+        table only becomes a selected source if it's included in a FROM or JOIN clause.
 
         Returns:
-            list[exp.Subqueryable]: subqueries
+            dict[str, (exp.Table|exp.Select, exp.Table|Scope)]: selected sources and nodes
         """
-        self._ensure_collected()
-        return self._subqueries
+        if self._selected_sources is None:
+            referenced_names = []
+
+            for table in self.tables:
+                referenced_names.append((table.alias_or_name, table))
+            for derived_table in self.derived_tables:
+                referenced_names.append((derived_table.alias, derived_table.unnest()))
+
+            result = {}
+
+            for name, node in referenced_names:
+                if name in self.sources:
+                    result[name] = (node, self.sources[name])
+
+            self._selected_sources = result
+        return self._selected_sources
 
     @property
     def columns(self):
@@ -244,33 +333,25 @@ class Scope:
 
         return self._columns
 
-    @property
-    def selected_sources(self):
-        """
-        Mapping of nodes and sources that are actually selected from in this scope.
+    def __repr__(self):
+        return f"Scope<{self.expression.sql()}>"
 
-        That is, all tables in a schema are selectable at any point. But a
-        table only becomes a selected source if it's included in a FROM or JOIN clause.
+    @property
+    def join_hints(self):
+        """
+        Hints that exist in the scope that reference tables
 
         Returns:
-            dict[str, (exp.Table|exp.Select, exp.Table|Scope)]: selected sources and nodes
+            list[exp.JoinHint]: Join hints that are referenced within the scope
         """
-        if self._selected_sources is None:
-            referenced_names = []
+        if self._join_hints is None:
+            return []
+        return self._join_hints
 
-            for table in self.tables:
-                referenced_names.append((table.alias_or_name, table))
-            for derived_table in self.derived_tables:
-                referenced_names.append((derived_table.alias, derived_table.unnest()))
-
-            result = {}
-
-            for name, node in referenced_names:
-                if name in self.sources:
-                    result[name] = (node, self.sources[name])
-
-            self._selected_sources = result
-        return self._selected_sources
+    @property
+    def is_root(self):
+        """Determine if this is the root scope"""
+        return self.scope_type == ScopeType.ROOT
 
     @property
     def cte_sources(self):
@@ -286,59 +367,21 @@ class Scope:
             if isinstance(scope, Scope) and scope.is_cte
         }
 
-    @property
-    def selects(self):
-        """
-        Select expressions of this scope.
-
-        For example, for the following expression:
-            SELECT 1 as a, 2 as b FROM x
-
-        The outputs are the "1 as a" and "2 as b" expressions.
-
-        Returns:
-            list[exp.Expression]: expressions
-        """
-        if isinstance(self.expression, exp.Union):
-            return self.expression.unnest().selects
-        return self.expression.selects
+    def remove_source(self, name):
+        """Remove a source from this scope"""
+        self.sources.pop(name, None)
+        self.clear_cache()
 
     @property
-    def external_columns(self):
+    def ctes(self):
         """
-        Columns that appear to reference sources in outer scopes.
+        List of CTEs in this scope.
 
         Returns:
-            list[exp.Column]: Column instances that don't reference
-                sources in the current scope.
+            list[exp.CTE]: ctes
         """
-        if self._external_columns is None:
-            self._external_columns = [
-                c for c in self.columns if c.table not in self.selected_sources
-            ]
-        return self._external_columns
-
-    @property
-    def unqualified_columns(self):
-        """
-        Unqualified columns in the current scope.
-
-        Returns:
-             list[exp.Column]: Unqualified columns
-        """
-        return [c for c in self.columns if not c.table]
-
-    @property
-    def join_hints(self):
-        """
-        Hints that exist in the scope that reference tables
-
-        Returns:
-            list[exp.JoinHint]: Join hints that are referenced within the scope
-        """
-        if self._join_hints is None:
-            return []
-        return self._join_hints
+        self._ensure_collected()
+        return self._ctes
 
     def source_columns(self, source_name):
         """
@@ -351,86 +394,43 @@ class Scope:
         """
         return [column for column in self.columns if column.table == source_name]
 
-    @property
-    def is_subquery(self):
-        """Determine if this scope is a subquery"""
-        return self.scope_type == ScopeType.SUBQUERY
-
-    @property
-    def is_derived_table(self):
-        """Determine if this scope is a derived table"""
-        return self.scope_type == ScopeType.DERIVED_TABLE
-
-    @property
-    def is_union(self):
-        """Determine if this scope is a union"""
-        return self.scope_type == ScopeType.UNION
+    def branch(self, expression, scope_type, chain_sources=None, **kwargs):
+        """Branch from the current scope to a new, inner scope"""
+        return Scope(
+            expression=expression.unnest(),
+            sources={**self.cte_sources, **(chain_sources or {})},
+            parent=self,
+            scope_type=scope_type,
+            **kwargs,
+        )
 
     @property
     def is_cte(self):
         """Determine if this scope is a common table expression"""
         return self.scope_type == ScopeType.CTE
 
-    @property
-    def is_root(self):
-        """Determine if this is the root scope"""
-        return self.scope_type == ScopeType.ROOT
+    def find_all(self, *expression_types, bfs=True):
+        """
+        Returns a generator object which visits all nodes in this scope and only yields those that
+        match at least one of the specified expression types.
 
-    @property
-    def is_udtf(self):
-        """Determine if this scope is a UDTF (User Defined Table Function)"""
-        return self.scope_type == ScopeType.UDTF
+        This does NOT traverse into subscopes.
 
-    @property
-    def is_correlated_subquery(self):
-        """Determine if this scope is a correlated subquery"""
-        return bool(self.is_subquery and self.external_columns)
+        Args:
+            expression_types (type): the expression type(s) to match.
+            bfs (bool): True to use breadth-first search, False to use depth-first.
 
-    def rename_source(self, old_name, new_name):
-        """Rename a source in this scope"""
-        columns = self.sources.pop(old_name or "", [])
-        self.sources[new_name] = columns
+        Yields:
+            exp.Expression: nodes
+        """
+        for expression, _, _ in self.walk(bfs=bfs):
+            if isinstance(expression, expression_types):
+                yield expression
 
     def add_source(self, name, source):
         """Add a source to this scope"""
         self.sources[name] = source
         self.clear_cache()
-
-    def remove_source(self, name):
-        """Remove a source from this scope"""
-        self.sources.pop(name, None)
-        self.clear_cache()
-
-    def __repr__(self):
-        return f"Scope<{self.expression.sql()}>"
-
-    def traverse(self):
-        """
-        Traverse the scope tree from this node.
-
-        Yields:
-            Scope: scope instances in depth-first-search post-order
-        """
-        for child_scope in itertools.chain(
-            self.cte_scopes, self.union_scopes, self.derived_table_scopes, self.subquery_scopes
-        ):
-            yield from child_scope.traverse()
-        yield self
-
-    def ref_count(self):
-        """
-        Count the number of times each scope in this tree is referenced.
-
-        Returns:
-            dict[int, int]: Mapping of Scope instance ID to reference count
-        """
-        scope_ref_count = defaultdict(lambda: 0)
-
-        for scope in self.traverse():
-            for _, source in scope.selected_sources.values():
-                scope_ref_count[id(source)] += 1
-
-        return scope_ref_count
 
 
 def traverse_scope(expression):
