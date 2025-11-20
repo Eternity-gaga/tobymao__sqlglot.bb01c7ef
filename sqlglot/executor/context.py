@@ -19,21 +19,6 @@ class Context:
     evaluation of aggregation functions.
     """
 
-    def __init__(self, tables: t.Dict[str, Table], env: t.Optional[t.Dict] = None) -> None:
-        """
-        Args
-            tables: representing the scope of the current execution context.
-            env: dictionary of functions within the execution context.
-        """
-        self.tables = tables
-        self._table: t.Optional[Table] = None
-        self.range_readers = {name: table.range_reader for name, table in self.tables.items()}
-        self.row_readers = {name: table.reader for name, table in tables.items()}
-        self.env = {**ENV, **(env or {}), "scope": self.row_readers}
-
-    def eval(self, code):
-        return eval(code, self.env)
-
     def eval_tuple(self, codes):
         return tuple(self.eval(code) for code in codes)
 
@@ -51,10 +36,6 @@ class Context:
     def add_columns(self, *columns: str) -> None:
         for table in self.tables.values():
             table.add_columns(*columns)
-
-    @property
-    def columns(self) -> t.Tuple:
-        return self.table.columns
 
     def __iter__(self):
         self.env["scope"] = self.row_readers
