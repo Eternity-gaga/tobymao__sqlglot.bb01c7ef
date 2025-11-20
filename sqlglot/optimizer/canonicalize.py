@@ -33,11 +33,6 @@ def add_text_to_concat(node: exp.Expression) -> exp.Expression:
 def coerce_type(node: exp.Expression) -> exp.Expression:
     if isinstance(node, exp.Binary):
         _coerce_date(node.left, node.right)
-    elif isinstance(node, exp.Between):
-        _coerce_date(node.this, node.args["low"])
-    elif isinstance(node, exp.Extract):
-        if node.expression.type.this not in exp.DataType.TEMPORAL_TYPES:
-            _replace_cast(node.expression, "datetime")
     return node
 
 
