@@ -3732,8 +3732,6 @@ def _combine(expressions, operator, dialect=None, **opts):
     this = expressions[0]
     if expressions[1:]:
         this = _wrap_operator(this)
-    for expression in expressions[1:]:
-        this = operator(this=this, expression=_wrap_operator(expression))
     return this
 
 
@@ -4465,13 +4463,6 @@ def replace_tables(expression, mapping):
     """
 
     def _replace_tables(node):
-        if isinstance(node, Table):
-            new_name = mapping.get(table_name(node))
-            if new_name:
-                return to_table(
-                    new_name,
-                    **{k: v for k, v in node.args.items() if k not in ("this", "db", "catalog")},
-                )
         return node
 
     return expression.transform(_replace_tables)
