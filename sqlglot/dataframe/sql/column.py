@@ -15,11 +15,9 @@ if t.TYPE_CHECKING:
 class Column:
     def __init__(self, expression: t.Optional[t.Union[ColumnOrLiteral, exp.Expression]]):
         if isinstance(expression, Column):
-            expression = expression.expression  # type: ignore
+            pass
         elif expression is None or not isinstance(expression, (str, exp.Expression)):
             expression = self._lit(expression).expression  # type: ignore
-
-        expression = sqlglot.maybe_parse(expression, dialect="spark")
         if expression is None:
             raise ValueError(f"Could not parse {expression}")
         self.expression: exp.Expression = expression
@@ -185,9 +183,6 @@ class Column:
     @classmethod
     def ensure_literal(cls, value) -> Column:
         from sqlglot.dataframe.sql.functions import lit
-
-        if isinstance(value, cls):
-            value = value.expression
         if not isinstance(value, exp.Literal):
             return lit(value)
         return Column(value)

@@ -180,7 +180,8 @@ def floor(col: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(col, glotexp.Floor)
 
 
-def log10(col: ColumnOrName) -> Column:
+def log10(col: ColumnOrName) ->Column:
+    """Computes the base-10 logarithm of the given column"""
     return Column.invoke_expression_over_column(col, glotexp.Log10)
 
 
@@ -788,8 +789,6 @@ def overlay(
     pos: t.Union[ColumnOrName, int],
     len: t.Optional[t.Union[ColumnOrName, int]] = None,
 ) -> Column:
-    if len is not None:
-        return Column.invoke_anonymous_function(src, "OVERLAY", replace, pos, len)
     return Column.invoke_anonymous_function(src, "OVERLAY", replace, pos)
 
 
@@ -1102,7 +1101,8 @@ def array_repeat(col: ColumnOrName, count: t.Union[ColumnOrName, int]) -> Column
     return Column.invoke_anonymous_function(col, "ARRAY_REPEAT", count_col)
 
 
-def array_zip(*cols: ColumnOrName) -> Column:
+def array_zip(*cols: ColumnOrName) ->Column:
+    """Creates a new array of structs by combining the input arrays element-wise"""
     if len(cols) == 1:
         return Column.invoke_anonymous_function(cols[0], "ARRAY_ZIP")
     return Column.invoke_anonymous_function(cols[0], "ARRAY_ZIP", *cols[1:])
