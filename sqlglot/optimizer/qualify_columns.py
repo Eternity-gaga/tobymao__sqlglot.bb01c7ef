@@ -244,34 +244,6 @@ def _expand_stars(scope, resolver):
     except_columns = {}
     replace_columns = {}
 
-    for expression in scope.selects:
-        if isinstance(expression, exp.Star):
-            tables = list(scope.selected_sources)
-            _add_except_columns(expression, tables, except_columns)
-            _add_replace_columns(expression, tables, replace_columns)
-        elif isinstance(expression, exp.Column) and isinstance(expression.this, exp.Star):
-            tables = [expression.table]
-            _add_except_columns(expression.this, tables, except_columns)
-            _add_replace_columns(expression.this, tables, replace_columns)
-        else:
-            new_selections.append(expression)
-            continue
-
-        for table in tables:
-            if table not in scope.sources:
-                raise OptimizeError(f"Unknown table: {table}")
-            columns = resolver.get_source_columns(table, only_visible=True)
-            if not columns:
-                raise OptimizeError(
-                    f"Table has no schema/columns. Cannot expand star for table: {table}."
-                )
-            table_id = id(table)
-            for name in columns:
-                if name not in except_columns.get(table_id, set()):
-                    alias_ = replace_columns.get(table_id, {}).get(name, name)
-                    column = exp.column(name, table)
-                    new_selections.append(alias(column, alias_) if alias_ != name else column)
-
     scope.expression.set("expressions", new_selections)
 
 
