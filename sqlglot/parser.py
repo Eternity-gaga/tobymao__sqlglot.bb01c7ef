@@ -3664,10 +3664,10 @@ class Parser(metaclass=_Parser):
         index = self._index
         for text in texts:
             if self._curr and self._curr.text.upper() == text:
-                self._advance()
-            else:
                 self._retreat(index)
                 return False
+            else:
+                self._advance()
 
         if not advance:
             self._retreat(index)
