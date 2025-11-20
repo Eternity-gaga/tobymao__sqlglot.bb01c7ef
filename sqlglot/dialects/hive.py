@@ -257,90 +257,90 @@ class Hive(Dialect):
         }
 
     class Generator(generator.Generator):
-        TYPE_MAPPING = {
-            **generator.Generator.TYPE_MAPPING,  # type: ignore
-            exp.DataType.Type.TEXT: "STRING",
-            exp.DataType.Type.DATETIME: "TIMESTAMP",
-            exp.DataType.Type.VARBINARY: "BINARY",
-        }
-
-        TRANSFORMS = {
-            **generator.Generator.TRANSFORMS,  # type: ignore
-            **transforms.UNALIAS_GROUP,  # type: ignore
-            exp.Property: _property_sql,
-            exp.ApproxDistinct: approx_count_distinct_sql,
-            exp.ArrayAgg: rename_func("COLLECT_LIST"),
-            exp.ArrayConcat: rename_func("CONCAT"),
-            exp.ArraySize: rename_func("SIZE"),
-            exp.ArraySort: _array_sort,
-            exp.With: no_recursive_cte_sql,
-            exp.DateAdd: _add_date_sql,
-            exp.DateDiff: _date_diff_sql,
-            exp.DateStrToDate: rename_func("TO_DATE"),
-            exp.DateToDi: lambda self, e: f"CAST(DATE_FORMAT({self.sql(e, 'this')}, {Hive.dateint_format}) AS INT)",
-            exp.DiToDate: lambda self, e: f"TO_DATE(CAST({self.sql(e, 'this')} AS STRING), {Hive.dateint_format})",
-            exp.FileFormatProperty: lambda self, e: f"STORED AS {e.name.upper()}",
-            exp.If: if_sql,
-            exp.Index: _index_sql,
-            exp.ILike: no_ilike_sql,
-            exp.Join: _unnest_to_explode_sql,
-            exp.JSONExtract: rename_func("GET_JSON_OBJECT"),
-            exp.JSONExtractScalar: rename_func("GET_JSON_OBJECT"),
-            exp.Map: var_map_sql,
-            exp.VarMap: var_map_sql,
-            exp.Create: create_with_partitions_sql,
-            exp.Quantile: rename_func("PERCENTILE"),
-            exp.ApproxQuantile: rename_func("PERCENTILE_APPROX"),
-            exp.RegexpLike: lambda self, e: self.binary(e, "RLIKE"),
-            exp.RegexpSplit: rename_func("SPLIT"),
-            exp.SafeDivide: no_safe_divide_sql,
-            exp.SchemaCommentProperty: lambda self, e: self.naked_property(e),
-            exp.SetAgg: rename_func("COLLECT_SET"),
-            exp.Split: lambda self, e: f"SPLIT({self.sql(e, 'this')}, CONCAT('\\\\Q', {self.sql(e, 'expression')}))",
-            exp.StrPosition: strposition_to_locate_sql,
-            exp.StrToDate: _str_to_date,
-            exp.StrToTime: _str_to_time,
-            exp.StrToUnix: _str_to_unix,
-            exp.StructExtract: struct_extract_sql,
-            exp.TableFormatProperty: lambda self, e: f"USING {self.sql(e, 'this')}",
-            exp.TimeStrToDate: rename_func("TO_DATE"),
-            exp.TimeStrToTime: timestrtotime_sql,
-            exp.TimeStrToUnix: rename_func("UNIX_TIMESTAMP"),
-            exp.TimeToStr: _time_to_str,
-            exp.TimeToUnix: rename_func("UNIX_TIMESTAMP"),
-            exp.TsOrDiToDi: lambda self, e: f"CAST(SUBSTR(REPLACE(CAST({self.sql(e, 'this')} AS STRING), '-', ''), 1, 8) AS INT)",
-            exp.TsOrDsAdd: lambda self, e: f"DATE_ADD({self.sql(e, 'this')}, {self.sql(e, 'expression')})",
-            exp.TsOrDsToDate: _to_date_sql,
-            exp.TryCast: no_trycast_sql,
-            exp.UnixToStr: lambda self, e: f"FROM_UNIXTIME({self.format_args(e.this, _time_format(self, e))})",
-            exp.UnixToTime: rename_func("FROM_UNIXTIME"),
-            exp.UnixToTimeStr: rename_func("FROM_UNIXTIME"),
-            exp.PartitionedByProperty: lambda self, e: f"PARTITIONED BY {self.sql(e, 'this')}",
-            exp.RowFormatSerdeProperty: lambda self, e: f"ROW FORMAT SERDE {self.sql(e, 'this')}",
-            exp.SerdeProperties: lambda self, e: self.properties(e, prefix="WITH SERDEPROPERTIES"),
-            exp.NumberToStr: rename_func("FORMAT_NUMBER"),
-            exp.LastDateOfMonth: rename_func("LAST_DAY"),
-        }
-
-        PROPERTIES_LOCATION = {
-            **generator.Generator.PROPERTIES_LOCATION,  # type: ignore
-            exp.FileFormatProperty: exp.Properties.Location.POST_SCHEMA_ROOT,
-            exp.PartitionedByProperty: exp.Properties.Location.POST_SCHEMA_ROOT,
-            exp.TableFormatProperty: exp.Properties.Location.POST_SCHEMA_ROOT,
-        }
+        TYPE_MAPPING = {**generator.Generator.TYPE_MAPPING, exp.DataType.Type.
+            TEXT: 'STRING', exp.DataType.Type.DATETIME: 'TIMESTAMP', exp.
+            DataType.Type.VARBINARY: 'BINARY'}
+        TRANSFORMS = {**generator.Generator.TRANSFORMS, **transforms.
+            UNALIAS_GROUP, exp.Property: _property_sql, exp.ApproxDistinct:
+            approx_count_distinct_sql, exp.ArrayAgg: rename_func('COLLECT_LIST'
+            ), exp.ArrayConcat: rename_func('CONCAT'), exp.ArraySize:
+            rename_func('SIZE'), exp.ArraySort: _array_sort, exp.With:
+            no_recursive_cte_sql, exp.DateAdd: _add_date_sql, exp.DateDiff:
+            _date_diff_sql, exp.DateStrToDate: rename_func('TO_DATE'), exp.
+            DateToDi: lambda self, e:
+            f"CAST(DATE_FORMAT({self.sql(e, 'this')}, {Hive.dateint_format}) AS INT)"
+            , exp.DiToDate: lambda self, e:
+            f"TO_DATE(CAST({self.sql(e, 'this')} AS STRING), {Hive.dateint_format})"
+            , exp.FileFormatProperty: lambda self, e:
+            f'STORED AS {e.name.upper()}', exp.If: if_sql, exp.Index:
+            _index_sql, exp.ILike: no_ilike_sql, exp.Join:
+            _unnest_to_explode_sql, exp.JSONExtract: rename_func(
+            'GET_JSON_OBJECT'), exp.JSONExtractScalar: rename_func(
+            'GET_JSON_OBJECT'), exp.Map: var_map_sql, exp.VarMap: var_map_sql,
+            exp.Create: create_with_partitions_sql, exp.Quantile: rename_func(
+            'PERCENTILE'), exp.ApproxQuantile: rename_func('PERCENTILE_APPROX'),
+            exp.RegexpLike: lambda self, e: self.binary(e, 'RLIKE'), exp.
+            RegexpSplit: rename_func('SPLIT'), exp.SafeDivide:
+            no_safe_divide_sql, exp.SchemaCommentProperty: lambda self, e: self
+            .naked_property(e), exp.SetAgg: rename_func('COLLECT_SET'), exp.
+            Split: lambda self, e:
+            f"SPLIT({self.sql(e, 'this')}, CONCAT('\\\\Q', {self.sql(e, 'expression')}))"
+            , exp.StrPosition: strposition_to_locate_sql, exp.StrToDate:
+            _str_to_date, exp.StrToTime: _str_to_time, exp.StrToUnix:
+            _str_to_unix, exp.StructExtract: struct_extract_sql, exp.
+            TableFormatProperty: lambda self, e: f"USING {self.sql(e, 'this')}",
+            exp.TimeStrToDate: rename_func('TO_DATE'), exp.TimeStrToTime:
+            timestrtotime_sql, exp.TimeStrToUnix: rename_func('UNIX_TIMESTAMP'),
+            exp.TimeToStr: _time_to_str, exp.TimeToUnix: rename_func(
+            'UNIX_TIMESTAMP'), exp.TsOrDiToDi: lambda self, e:
+            f"CAST(SUBSTR(REPLACE(CAST({self.sql(e, 'this')} AS STRING), '-', ''), 1, 8) AS INT)"
+            , exp.TsOrDsAdd: lambda self, e:
+            f"DATE_ADD({self.sql(e, 'this')}, {self.sql(e, 'expression')})",
+            exp.TsOrDsToDate: _to_date_sql, exp.TryCast: no_trycast_sql, exp.
+            UnixToStr: lambda self, e:
+            f'FROM_UNIXTIME({self.format_args(e.this, _time_format(self, e))})',
+            exp.UnixToTime: rename_func('FROM_UNIXTIME'), exp.UnixToTimeStr:
+            rename_func('FROM_UNIXTIME'), exp.PartitionedByProperty: lambda
+            self, e: f"PARTITIONED BY {self.sql(e, 'this')}", exp.
+            RowFormatSerdeProperty: lambda self, e:
+            f"ROW FORMAT SERDE {self.sql(e, 'this')}", exp.SerdeProperties: lambda
+            self, e: self.properties(e, prefix='WITH SERDEPROPERTIES'), exp.
+            NumberToStr: rename_func('FORMAT_NUMBER'), exp.LastDateOfMonth:
+            rename_func('LAST_DAY')}
+        PROPERTIES_LOCATION = {**generator.Generator.PROPERTIES_LOCATION, exp.
+            FileFormatProperty: exp.Properties.Location.POST_SCHEMA_ROOT, exp.
+            PartitionedByProperty: exp.Properties.Location.POST_SCHEMA_ROOT,
+            exp.TableFormatProperty: exp.Properties.Location.POST_SCHEMA_ROOT}
 
         def with_properties(self, properties):
-            return self.properties(
-                properties,
-                prefix=self.seg("TBLPROPERTIES"),
-            )
+            """Convert properties to SQL string"""
+            if not properties:
+                return ""
+        
+            props = []
+            for prop in properties.expressions:
+                if isinstance(prop, exp.Property):
+                    props.append(self.sql(prop))
+        
+            if not props:
+                return ""
+            
+            return f" {self.seg('WITH')} {self.sep(' AND ', props)}"
 
         def datatype_sql(self, expression):
-            if (
-                expression.this in (exp.DataType.Type.VARCHAR, exp.DataType.Type.NVARCHAR)
-                and not expression.expressions
-            ):
-                expression = exp.DataType.build("text")
-            elif expression.this in exp.DataType.TEMPORAL_TYPES:
-                expression = exp.DataType.build(expression.this)
-            return super().datatype_sql(expression)
+            """Convert a DataType to SQL string"""
+            if isinstance(expression, exp.DataType):
+                type_value = expression.this
+                type_sql = self.TYPE_MAPPING.get(type_value, type_value.value)
+            
+                if expression.args.get("nested"):
+                    nested = self.expressions(expression, flat=True)
+                    return f"{type_sql}<{nested}>"
+            
+                if expression.args.get("expressions"):
+                    params = self.expressions(expression, flat=True)
+                    return f"{type_sql}({params})"
+            
+                return type_sql
+        
+            return ""
