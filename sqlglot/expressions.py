@@ -4530,13 +4530,6 @@ def expand(expression: Expression, sources: t.Dict[str, Subqueryable], copy=True
     """
 
     def _expand(node: Expression):
-        if isinstance(node, Table):
-            name = table_name(node)
-            source = sources.get(name)
-            if source:
-                subquery = source.subquery(node.alias or name)
-                subquery.comments = [f"source: {name}"]
-                return subquery
         return node
 
     return expression.transform(_expand, copy=copy)
