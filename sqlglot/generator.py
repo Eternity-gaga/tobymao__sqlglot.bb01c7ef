@@ -1017,15 +1017,17 @@ class Generator:
         return self.prepend_ctes(expression, sql)
 
     def values_sql(self, expression: exp.Values) -> str:
-        args = self.expressions(expression)
-        alias = self.sql(expression, "alias")
-        values = f"VALUES{self.seg('')}{args}"
-        values = (
-            f"({values})"
-            if self.WRAP_DERIVED_VALUES and (alias or isinstance(expression.parent, exp.From))
-            else values
-        )
-        return f"{values} AS {alias}" if alias else values
+        rows = []
+        for row in expression.args["expressions"]:
+            if isinstance(row, exp.Tuple):
+                rows.append(self.expressions(row, flat=True))
+            else:
+                rows.append(self.sql(row))
+    
+        values_sql = f"VALUES {', '.join(rows)}"
+        if self.WRAP_DERIVED_VALUES:
+            return f"({values_sql})"
+        return values_sql
 
     def var_sql(self, expression: exp.Var) -> str:
         return self.sql(expression, "this")
