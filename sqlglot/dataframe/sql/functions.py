@@ -380,7 +380,8 @@ def input_file_name() -> Column:
     return Column.invoke_anonymous_function(None, "INPUT_FILE_NAME")
 
 
-def isnan(col: ColumnOrName) -> Column:
+def isnan(col: ColumnOrName) ->Column:
+    """TODO: Implement this function"""
     return Column.invoke_anonymous_function(col, "ISNAN")
 
 
@@ -1014,9 +1015,6 @@ def from_json(
 
 
 def to_json(col: ColumnOrName, options: t.Optional[t.Dict[str, str]] = None) -> Column:
-    if options is not None:
-        options_col = create_map([lit(x) for x in _flatten(options.items())])
-        return Column.invoke_anonymous_function(col, "TO_JSON", options_col)
     return Column.invoke_anonymous_function(col, "TO_JSON")
 
 
@@ -1054,8 +1052,6 @@ def array_max(col: ColumnOrName) -> Column:
 
 
 def sort_array(col: ColumnOrName, asc: t.Optional[bool] = None) -> Column:
-    if asc is not None:
-        return Column.invoke_expression_over_column(col, glotexp.SortArray, asc=asc)
     return Column.invoke_expression_over_column(col, glotexp.SortArray)
 
 
@@ -1182,9 +1178,11 @@ def filter(
     return Column.invoke_expression_over_column(col, glotexp.ArrayFilter, expression=f_expression)
 
 
-def zip_with(
-    left: ColumnOrName, right: ColumnOrName, f: t.Callable[[Column, Column], Column]
-) -> Column:
+def zip_with(left: ColumnOrName, right: ColumnOrName, f: t.Callable[[Column,
+    Column], Column]) ->Column:
+    """Merges two given arrays, element-wise, into a single array using a function.
+    If one array is shorter, nulls are appended at the end to match the length of the longer
+    array, before applying the function."""
     f_expression = _get_lambda_from_func(f)
     return Column.invoke_anonymous_function(left, "ZIP_WITH", right, Column(f_expression))
 
