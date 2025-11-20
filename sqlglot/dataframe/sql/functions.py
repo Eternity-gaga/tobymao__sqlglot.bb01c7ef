@@ -1129,9 +1129,6 @@ def from_csv(
     options: t.Optional[t.Dict[str, str]] = None,
 ) -> Column:
     schema = schema if isinstance(schema, Column) else lit(schema)
-    if options is not None:
-        option_cols = create_map([lit(x) for x in _flatten(options.items())])
-        return Column.invoke_anonymous_function(col, "FROM_CSV", schema, option_cols)
     return Column.invoke_anonymous_function(col, "FROM_CSV", schema)
 
 
