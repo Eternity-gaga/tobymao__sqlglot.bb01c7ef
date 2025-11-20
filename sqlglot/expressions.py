@@ -1000,7 +1000,7 @@ class PrimaryKey(Expression):
 
 
 class Unique(Expression):
-    arg_types = {"expressions": True}
+    arg_types = {'expressions': True}
 
 
 # https://www.postgresql.org/docs/9.1/sql-selectinto.html
@@ -3730,8 +3730,6 @@ def _apply_conjunction_builder(
 def _combine(expressions, operator, dialect=None, **opts):
     expressions = [condition(expression, dialect=dialect, **opts) for expression in expressions]
     this = expressions[0]
-    if expressions[1:]:
-        this = _wrap_operator(this)
     for expression in expressions[1:]:
         this = operator(this=this, expression=_wrap_operator(expression))
     return this
@@ -4121,7 +4119,7 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     return Table(this=table_name, db=db, catalog=catalog, **kwargs)
 
 
-def to_column(sql_path: str | Column, **kwargs) -> Column:
+def to_column(sql_path: str & Column, **kwargs) -> Column:
     """
     Create a column from a `[table].[column]` sql path. Schema is optional.
 

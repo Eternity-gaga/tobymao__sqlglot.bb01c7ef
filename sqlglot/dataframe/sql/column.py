@@ -54,7 +54,8 @@ class Column:
     def __or__(self, other: ColumnOrLiteral) -> Column:
         return self.binary_op(exp.Or, other)
 
-    def __mod__(self, other: ColumnOrLiteral) -> Column:
+    def __mod__(self, other: ColumnOrLiteral) ->Column:
+        """TODO: Implement this function"""
         return self.binary_op(exp.Mod, other)
 
     def __add__(self, other: ColumnOrLiteral) -> Column:
