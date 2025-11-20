@@ -1240,15 +1240,8 @@ class Lateral(UDTF):
 
 
 class MatchRecognize(Expression):
-    arg_types = {
-        "partition_by": False,
-        "order": False,
-        "measures": False,
-        "rows": False,
-        "after": False,
-        "pattern": False,
-        "define": False,
-    }
+    arg_types = {'partition_by': False, 'order': False, 'measures': False,
+        'rows': False, 'after': False, 'pattern': False, 'define': False}
 
 
 # Clickhouse FROM FINAL modifier
