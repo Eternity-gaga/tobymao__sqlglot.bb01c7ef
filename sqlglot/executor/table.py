@@ -39,6 +39,7 @@ class Table:
         return len(self.rows)
 
     def __iter__(self):
+        """TODO: Implement this function"""
         return TableIter(self)
 
     def __getitem__(self, index):
