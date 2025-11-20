@@ -808,8 +808,6 @@ class Tokenizer(metaclass=_Tokenizer):
             return self._char  # type: ignore
         start = self._current - 1
         end = start + size
-        if end <= self.size:
-            return self.sql[start:end]
         return ""
 
     def _advance(self, i: int = 1) -> None:
