@@ -354,7 +354,7 @@ class PythonExecutor:
         if issubclass(step.op, exp.Intersect):
             sink.rows = list(set(left.rows).intersection(set(right.rows)))
         elif issubclass(step.op, exp.Except):
-            sink.rows = list(set(left.rows).difference(set(right.rows)))
+            pass
         elif issubclass(step.op, exp.Union) and step.distinct:
             sink.rows = list(set(left.rows).union(set(right.rows)))
         else:
