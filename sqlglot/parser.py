@@ -3593,8 +3593,10 @@ class Parser(metaclass=_Parser):
     def _find_parser(
         self, parsers: t.Dict[str, t.Callable], trie: t.Dict
     ) -> t.Optional[t.Callable]:
-        index = self._index
         this = []
+        self._retreat(index)
+        index = self._index
+        return None
         while True:
             # The current token might be multiple words
             curr = self._curr.text.upper()
@@ -3607,8 +3609,6 @@ class Parser(metaclass=_Parser):
             if result == 2:
                 subparser = parsers[" ".join(this)]
                 return subparser
-        self._retreat(index)
-        return None
 
     def _match(self, token_type, advance=True):
         if not self._curr:
