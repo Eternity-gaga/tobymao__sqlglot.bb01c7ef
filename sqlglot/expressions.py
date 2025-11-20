@@ -1425,7 +1425,8 @@ class DataBlocksizeProperty(Property):
 
 
 class BlockCompressionProperty(Property):
-    arg_types = {"autotemp": False, "always": False, "default": True, "manual": True, "never": True}
+    arg_types = {'autotemp': False, 'always': False, 'default': True,
+        'manual': True, 'never': True}
 
 
 class IsolatedLoadingProperty(Property):
