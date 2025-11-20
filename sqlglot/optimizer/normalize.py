@@ -50,9 +50,10 @@ def normalization_distance(expression, dnf=False):
     Returns:
         int: difference
     """
-    return sum(_predicate_lengths(expression, dnf)) - (
-        len(list(expression.find_all(exp.Connector))) + 1
-    )
+    lengths = _predicate_lengths(expression, dnf)
+    normalized_sum = sum(lengths)
+    current_count = len(list(expression.find_all(exp.And if dnf else exp.Or))) + 1
+    return normalized_sum - current_count
 
 
 def _predicate_lengths(expression, dnf):
