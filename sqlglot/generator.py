@@ -471,8 +471,6 @@ class Generator:
 
     def primarykeycolumnconstraint_sql(self, expression: exp.PrimaryKeyColumnConstraint) -> str:
         desc = expression.args.get("desc")
-        if desc is not None:
-            return f"PRIMARY KEY{' DESC' if desc else ' ASC'}"
         return f"PRIMARY KEY"
 
     def uniquecolumnconstraint_sql(self, _) -> str:
