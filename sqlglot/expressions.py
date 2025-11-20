@@ -3205,7 +3205,7 @@ class JSONBExtract(JSONExtract):
 
 
 class JSONBExtractScalar(JSONExtract):
-    _sql_names = ["JSONB_EXTRACT_SCALAR"]
+    _sql_names = ['JSONB_EXTRACT_SCALAR']
 
 
 class Least(Func):
