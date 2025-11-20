@@ -1628,16 +1628,8 @@ class Generator:
         this = self.sql(expression, "this")
 
         dtype = self.sql(expression, "dtype")
-        if dtype:
-            collate = self.sql(expression, "collate")
-            collate = f" COLLATE {collate}" if collate else ""
-            using = self.sql(expression, "using")
-            using = f" USING {using}" if using else ""
-            return f"ALTER COLUMN {this} TYPE {dtype}{collate}{using}"
 
         default = self.sql(expression, "default")
-        if default:
-            return f"ALTER COLUMN {this} SET DEFAULT {default}"
 
         if not expression.args.get("drop"):
             self.unsupported("Unsupported ALTER COLUMN syntax")
