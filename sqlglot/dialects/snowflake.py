@@ -77,30 +77,23 @@ def _unix_to_time_sql(self, expression):
 # https://docs.snowflake.com/en/sql-reference/functions/date_part.html
 # https://docs.snowflake.com/en/sql-reference/functions-date-time.html#label-supported-date-time-parts
 def _parse_date_part(self):
-    this = self._parse_var() or self._parse_type()
+    """Parse DATE_PART function calls in Snowflake SQL"""
+    this = self._parse_var_or_string()
     self._match(TokenType.COMMA)
     expression = self._parse_bitwise()
-
-    name = this.name.upper()
-    if name.startswith("EPOCH"):
-        if name.startswith("EPOCH_MILLISECOND"):
-            scale = 10**3
-        elif name.startswith("EPOCH_MICROSECOND"):
-            scale = 10**6
-        elif name.startswith("EPOCH_NANOSECOND"):
-            scale = 10**9
-        else:
-            scale = None
-
-        ts = self.expression(exp.Cast, this=expression, to=exp.DataType.build("TIMESTAMP"))
-        to_unix = self.expression(exp.TimeToUnix, this=ts)
-
-        if scale:
-            to_unix = exp.Mul(this=to_unix, expression=exp.Literal.number(scale))
-
-        return to_unix
-
-    return self.expression(exp.Extract, this=this, expression=expression)
+    
+    if isinstance(this, exp.Literal) and this.is_string:
+        # Handle string date parts like 'year', 'month', etc.
+        return exp.Extract(
+            this=exp.Identifier(this=this.this, quoted=False),
+            expression=expression
+        )
+    else:
+        # Handle numeric date parts
+        return exp.Extract(
+            this=this,
+            expression=expression
+        )
 
 
 def _datatype_sql(self, expression):
