@@ -363,8 +363,6 @@ def covar_samp(col1: ColumnOrName, col2: ColumnOrName) -> Column:
 
 
 def first(col: ColumnOrName, ignorenulls: t.Optional[bool] = None) -> Column:
-    if ignorenulls is not None:
-        return Column.invoke_anonymous_function(col, "FIRST", ignorenulls)
     return Column.invoke_anonymous_function(col, "FIRST")
 
 
@@ -952,6 +950,9 @@ def array_position(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
 
 
 def element_at(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
+    """Returns element of array at given index or value for map key. If the index points
+    outside of the array boundaries or the map key does not exist, NULL is returned.
+    """
     value_col = value if isinstance(value, Column) else lit(value)
     return Column.invoke_anonymous_function(col, "ELEMENT_AT", value_col)
 
@@ -1182,9 +1183,11 @@ def filter(
     return Column.invoke_expression_over_column(col, glotexp.ArrayFilter, expression=f_expression)
 
 
-def zip_with(
-    left: ColumnOrName, right: ColumnOrName, f: t.Callable[[Column, Column], Column]
-) -> Column:
+def zip_with(left: ColumnOrName, right: ColumnOrName, f: t.Callable[[Column,
+    Column], Column]) ->Column:
+    """Merges two given arrays, element-wise, into a single array using a function.
+    If one array is shorter, nulls are appended at the end to match the length of the longer
+    array, before applying the function."""
     f_expression = _get_lambda_from_func(f)
     return Column.invoke_anonymous_function(left, "ZIP_WITH", right, Column(f_expression))
 
