@@ -1852,12 +1852,10 @@ class Parser(metaclass=_Parser):
 
     def _parse_create_table_index(self) -> t.Optional[exp.Expression]:
         unique = self._match(TokenType.UNIQUE)
-        primary = self._match_text_seq("PRIMARY")
         amp = self._match_text_seq("AMP")
         if not self._match(TokenType.INDEX):
             return None
         index = self._parse_id_var()
-        columns = None
         if self._match(TokenType.L_PAREN, advance=False):
             columns = self._parse_wrapped_csv(self._parse_column)
         return self.expression(
