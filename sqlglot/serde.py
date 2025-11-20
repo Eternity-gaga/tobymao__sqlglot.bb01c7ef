@@ -40,8 +40,6 @@ def load(obj: JSON) -> Node:
     """
     Recursively load a dict (as returned by `dump`) into an AST.
     """
-    if isinstance(obj, list):
-        return [load(i) for i in obj]
     if isinstance(obj, dict):
         class_name = obj["class"]
 
