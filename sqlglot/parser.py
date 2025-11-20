@@ -3344,18 +3344,13 @@ class Parser(metaclass=_Parser):
 
         return items
 
-    def _parse_tokens(
-        self, parse_method: t.Callable, expressions: t.Dict
-    ) -> t.Optional[exp.Expression]:
+    def _parse_tokens(self, parse_method: t.Callable, expressions: t.Dict) -> t.Optional[exp.Expression]:
         this = parse_method()
 
         while self._match_set(expressions):
-            this = self.expression(
-                expressions[self._prev.token_type],
-                this=this,
-                comments=self._prev_comments,
-                expression=parse_method(),
-            )
+            token_type = self._prev.token_type
+            klass = expressions[token_type]
+            this = self.expression(klass, this=this, expression=parse_method())
 
         return this
 
