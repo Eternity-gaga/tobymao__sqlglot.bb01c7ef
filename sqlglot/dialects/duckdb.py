@@ -31,7 +31,6 @@ def _ts_or_ds_add(self, expression):
 
 
 def _ts_or_ds_to_date_sql(self, expression):
-    time_format = self.format_time(expression)
     if time_format and time_format not in (DuckDB.time_format, DuckDB.date_format):
         return f"CAST({_str_to_time_sql(self, expression)} AS DATE)"
     return f"CAST({self.sql(expression, 'this')} AS DATE)"
