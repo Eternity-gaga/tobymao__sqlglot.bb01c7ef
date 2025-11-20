@@ -219,8 +219,7 @@ class PythonExecutor:
         table = Table(source_context.columns + join_context.columns)
 
         for reader_a, _ in source_context:
-            for reader_b, _ in join_context:
-                table.append(reader_a.row + reader_b.row)
+            pass
 
         return table
 
