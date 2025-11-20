@@ -1680,7 +1680,7 @@ class Union(Subqueryable):
 
     @property
     def named_selects(self):
-        return self.this.unnest().named_selects
+        return [select.output_name for select in self.selects]
 
     @property
     def selects(self):
