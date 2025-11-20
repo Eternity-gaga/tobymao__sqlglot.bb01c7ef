@@ -49,13 +49,6 @@ class SparkSession:
 
         if samplingRatio is not None or verifySchema:
             raise NotImplementedError("Sampling Ratio and Verify Schema are not supported")
-        if schema is not None and (
-            not isinstance(schema, (StructType, str, list))
-            or (isinstance(schema, list) and not isinstance(schema[0], str))
-        ):
-            raise NotImplementedError("Only schema of either list or string of list supported")
-        if not data:
-            raise ValueError("Must provide data to create into a DataFrame")
 
         column_mapping: t.Dict[str, t.Optional[str]]
         if schema is not None:

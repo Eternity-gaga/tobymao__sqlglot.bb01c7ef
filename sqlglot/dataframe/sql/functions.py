@@ -380,7 +380,8 @@ def input_file_name() -> Column:
     return Column.invoke_anonymous_function(None, "INPUT_FILE_NAME")
 
 
-def isnan(col: ColumnOrName) -> Column:
+def isnan(col: ColumnOrName) ->Column:
+    """TODO: Implement this function"""
     return Column.invoke_anonymous_function(col, "ISNAN")
 
 
