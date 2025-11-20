@@ -38,6 +38,15 @@ RULES = (
 
 
 def optimize(expression, schema=None, db=None, catalog=None, rules=RULES, **kwargs):
+    for rule in rules:
+        # Find any additional rule parameters, beyond `expression`
+        rule_params = rule.__code__.co_varnames
+        rule_kwargs = {
+            param: possible_kwargs[param] for param in rule_params if param in possible_kwargs
+        }
+        expression = rule(expression, **rule_kwargs)
+    schema = ensure_schema(schema or sqlglot.schema)
+    return expression
     """
     Rewrite a sqlglot AST into an optimized form.
 
@@ -60,14 +69,5 @@ def optimize(expression, schema=None, db=None, catalog=None, rules=RULES, **kwar
     Returns:
         sqlglot.Expression: optimized expression
     """
-    schema = ensure_schema(schema or sqlglot.schema)
     possible_kwargs = {"db": db, "catalog": catalog, "schema": schema, **kwargs}
     expression = expression.copy()
-    for rule in rules:
-        # Find any additional rule parameters, beyond `expression`
-        rule_params = rule.__code__.co_varnames
-        rule_kwargs = {
-            param: possible_kwargs[param] for param in rule_params if param in possible_kwargs
-        }
-        expression = rule(expression, **rule_kwargs)
-    return expression
