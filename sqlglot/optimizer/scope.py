@@ -599,21 +599,6 @@ def _traverse_subqueries(scope):
 
 
 def walk_in_scope(expression, bfs=True):
-    """
-    Returns a generator object which visits all nodes in the syntrax tree, stopping at
-    nodes that start child scopes.
-
-    Args:
-        expression (exp.Expression):
-        bfs (bool): if set to True the BFS traversal order will be applied,
-            otherwise the DFS traversal will be used instead.
-
-    Yields:
-        tuple[exp.Expression, Optional[exp.Expression], str]: node, parent, arg key
-    """
-    # We'll use this variable to pass state into the dfs generator.
-    # Whenever we set it to True, we exclude a subtree from traversal.
-    prune = False
 
     for node, parent, key in expression.walk(bfs=bfs, prune=lambda *_: prune):
         prune = False
@@ -628,3 +613,18 @@ def walk_in_scope(expression, bfs=True):
             prune = True
         elif isinstance(node, exp.Subqueryable):
             prune = True
+    # We'll use this variable to pass state into the dfs generator.
+    # Whenever we set it to True, we exclude a subtree from traversal.
+    prune = False
+    """
+    Returns a generator object which visits all nodes in the syntrax tree, stopping at
+    nodes that start child scopes.
+
+    Args:
+        expression (exp.Expression):
+        bfs (bool): if set to True the BFS traversal order will be applied,
+            otherwise the DFS traversal will be used instead.
+
+    Yields:
+        tuple[exp.Expression, Optional[exp.Expression], str]: node, parent, arg key
+    """
