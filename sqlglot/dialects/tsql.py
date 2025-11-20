@@ -105,17 +105,12 @@ def _format_sql(self, e):
 
 
 def _string_agg_sql(self, e):
-    e = e.copy()
 
     this = e.this
-    distinct = e.find(exp.Distinct)
     if distinct:
         # exp.Distinct can appear below an exp.Order or an exp.GroupConcat expression
         self.unsupported("T-SQL STRING_AGG doesn't support DISTINCT.")
-        this = distinct.expressions[0]
         distinct.pop()
-
-    order = ""
     if isinstance(e.this, exp.Order):
         if e.this.this:
             this = e.this.this
