@@ -129,19 +129,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
     key_aliases = {}
     group_by = []
 
-    for key, _, predicate in keys:
-        # if we filter on the value of the subquery, it needs to be unique
-        if key == value.this:
-            key_aliases[key] = value.alias
-            group_by.append(key)
-        else:
-            if key not in key_aliases:
-                key_aliases[key] = _alias(sequence)
-            # all predicates that are equalities must also be in the unique
-            # so that we don't do a many to many join
-            if isinstance(predicate, exp.EQ) and key not in group_by:
-                group_by.append(key)
-
     parent_predicate = select.find_ancestor(exp.Predicate)
 
     # if the value of the subquery is not an agg or a key, we need to collect it into an array
