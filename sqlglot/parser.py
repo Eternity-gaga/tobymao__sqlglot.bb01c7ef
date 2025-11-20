@@ -2602,14 +2602,6 @@ class Parser(metaclass=_Parser):
         else:
             subquery_predicate = self.SUBQUERY_PREDICATES.get(token_type)
 
-            if subquery_predicate and self._curr.token_type in (TokenType.SELECT, TokenType.WITH):
-                this = self.expression(subquery_predicate, this=self._parse_select())
-                self._match_r_paren()
-                return this
-
-            if functions is None:
-                functions = self.FUNCTIONS
-
             function = functions.get(upper)
             args = self._parse_csv(self._parse_lambda)
 
@@ -2618,8 +2610,6 @@ class Parser(metaclass=_Parser):
                 # second parameter list (i.e. "(z)") and the corresponding function will receive both arg lists.
                 if count_params(function) == 2:
                     params = None
-                    if self._match_pair(TokenType.R_PAREN, TokenType.L_PAREN):
-                        params = self._parse_csv(self._parse_lambda)
 
                     this = function(args, params)
                 else:
