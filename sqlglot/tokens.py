@@ -1076,9 +1076,9 @@ class Tokenizer(metaclass=_Tokenizer):
         while True:
             char = self._peek.strip()  # type: ignore
             if char and char not in self.SINGLE_TOKENS:
-                self._advance()
-            else:
                 break
+            else:
+                self._advance()
         self._add(
             TokenType.VAR
             if self._prev_token_type == TokenType.PARAMETER
