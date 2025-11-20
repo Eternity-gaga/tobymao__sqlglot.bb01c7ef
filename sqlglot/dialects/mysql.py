@@ -178,7 +178,7 @@ class MySQL(Dialect):
 
         COMMANDS = tokens.Tokenizer.COMMANDS - {TokenType.SET, TokenType.SHOW}
 
-    class Parser(parser.Parser):
+    class Parser():
         FUNC_TOKENS = {*parser.Parser.FUNC_TOKENS, TokenType.SCHEMA}  # type: ignore
 
         FUNCTIONS = {
@@ -459,44 +459,30 @@ class MySQL(Dialect):
         TYPE_MAPPING.pop(exp.DataType.Type.LONGBLOB)
 
         def show_sql(self, expression):
-            this = f" {expression.name}"
+            """TODO: Implement this function"""
             full = " FULL" if expression.args.get("full") else ""
-            global_ = " GLOBAL" if expression.args.get("global") else ""
-
-            target = self.sql(expression, "target")
-            target = f" {target}" if target else ""
-            if expression.name in {"COLUMNS", "INDEX"}:
-                target = f" FROM{target}"
-            elif expression.name == "GRANTS":
-                target = f" FOR{target}"
-
-            db = self._prefixed_sql("FROM", expression, "db")
-
-            like = self._prefixed_sql("LIKE", expression, "like")
-            where = self.sql(expression, "where")
-
-            types = self.expressions(expression, key="types")
-            types = f" {types}" if types else types
-            query = self._prefixed_sql("FOR QUERY", expression, "query")
-
-            if expression.name == "PROFILE":
-                offset = self._prefixed_sql("OFFSET", expression, "offset")
-                limit = self._prefixed_sql("LIMIT", expression, "limit")
-            else:
-                offset = ""
-                limit = self._oldstyle_limit_sql(expression)
-
+            this = f" {expression.name}"
+            target = self._prefixed_sql("", expression, "target")
             log = self._prefixed_sql("IN", expression, "log")
             position = self._prefixed_sql("FROM", expression, "position")
-
+            db = self._prefixed_sql("FROM", expression, "db")
             channel = self._prefixed_sql("FOR CHANNEL", expression, "channel")
-
-            if expression.name == "ENGINE":
-                mutex_or_status = " MUTEX" if expression.args.get("mutex") else " STATUS"
-            else:
-                mutex_or_status = ""
-
-            return f"SHOW{full}{global_}{this}{target}{types}{db}{query}{log}{position}{channel}{mutex_or_status}{like}{where}{offset}{limit}"
+            like = self._prefixed_sql("LIKE", expression, "like")
+            where = self._prefixed_sql("WHERE", expression, "where")
+    
+            types = ""
+            query = ""
+            if expression.name == "PROFILE":
+                types = self._prefixed_sql("", expression, "types")
+                query = self._prefixed_sql("FOR QUERY", expression, "query")
+    
+            limit = self._oldstyle_limit_sql(expression)
+            mutex = " MUTEX" if expression.args.get("mutex") else ""
+            mutex = " STATUS" if mutex is False else mutex
+    
+            global_ = "GLOBAL " if expression.args.get("global") else ""
+    
+            return f"SHOW {global_}{full}{this}{target}{log}{position}{db}{channel}{like}{where}{types}{query}{limit}{mutex}"
 
         def _prefixed_sql(self, prefix, expression, arg):
             sql = self.sql(expression, arg)

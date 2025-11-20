@@ -1000,7 +1000,7 @@ class PrimaryKey(Expression):
 
 
 class Unique(Expression):
-    arg_types = {"expressions": True}
+    arg_types = {'expressions': True}
 
 
 # https://www.postgresql.org/docs/9.1/sql-selectinto.html
@@ -4112,7 +4112,7 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     Returns:
         A table expression.
     """
-    if sql_path is None or isinstance(sql_path, Table):
+    if isinstance(sql_path, Table) or sql_path is None:
         return sql_path
     if not isinstance(sql_path, str):
         raise ValueError(f"Invalid type provided for a table: {type(sql_path)}")
