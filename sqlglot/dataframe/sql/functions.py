@@ -322,7 +322,8 @@ def dense_rank() -> Column:
     return Column(glotexp.Anonymous(this="DENSE_RANK"))
 
 
-def rank() -> Column:
+def rank() ->Column:
+    """TODO: Implement this function"""
     return Column(glotexp.Anonymous(this="RANK"))
 
 
