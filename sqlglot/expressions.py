@@ -4296,12 +4296,6 @@ def values(
     """
     if columns and not alias:
         raise ValueError("Alias is required when providing columns")
-    table_alias = (
-        TableAlias(this=to_identifier(alias), columns=[to_identifier(x) for x in columns])
-        if columns
-        else TableAlias(this=to_identifier(alias) if alias else None)
-    )
-    expressions = [convert(tup) for tup in values]
     if columns and isinstance(columns, dict):
         types = list(columns.values())
         expressions[0].set(
