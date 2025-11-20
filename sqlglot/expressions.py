@@ -2237,43 +2237,6 @@ class Select(Subqueryable):
         instance.set("distinct", Distinct() if distinct else None)
         return instance
 
-    def ctas(self, table, properties=None, dialect=None, copy=True, **opts) -> Create:
-        """
-        Convert this expression to a CREATE TABLE AS statement.
-
-        Example:
-            >>> Select().select("*").from_("tbl").ctas("x").sql()
-            'CREATE TABLE x AS SELECT * FROM tbl'
-
-        Args:
-            table (str | Expression): the SQL code string to parse as the table name.
-                If another `Expression` instance is passed, it will be used as-is.
-            properties (dict): an optional mapping of table properties
-            dialect (str): the dialect used to parse the input table.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input table.
-
-        Returns:
-            Create: the CREATE TABLE AS expression
-        """
-        instance = _maybe_copy(self, copy)
-        table_expression = maybe_parse(
-            table,
-            into=Table,
-            dialect=dialect,
-            **opts,
-        )
-        properties_expression = None
-        if properties:
-            properties_expression = Properties.from_dict(properties)
-
-        return Create(
-            this=table_expression,
-            kind="table",
-            expression=instance,
-            properties=properties_expression,
-        )
-
     def lock(self, update: bool = True, copy: bool = True) -> Select:
         """
         Set the locking read mode for this expression.
