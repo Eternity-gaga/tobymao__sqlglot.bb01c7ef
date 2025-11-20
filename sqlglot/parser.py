@@ -1997,12 +1997,6 @@ class Parser(metaclass=_Parser):
         self._match_l_paren()
 
         if self._match(TokenType.BUCKET):
-            bucket_numerator = self._parse_number()
-            self._match(TokenType.OUT_OF)
-            bucket_denominator = bucket_denominator = self._parse_number()
-            self._match(TokenType.ON)
-            bucket_field = self._parse_field()
-        else:
             num = self._parse_number()
 
             if self._match(TokenType.PERCENT):
@@ -2011,6 +2005,12 @@ class Parser(metaclass=_Parser):
                 rows = num
             else:
                 size = num
+        else:
+            bucket_numerator = self._parse_number()
+            self._match(TokenType.OUT_OF)
+            bucket_denominator = bucket_denominator = self._parse_number()
+            self._match(TokenType.ON)
+            bucket_field = self._parse_field()
 
         self._match_r_paren()
 
