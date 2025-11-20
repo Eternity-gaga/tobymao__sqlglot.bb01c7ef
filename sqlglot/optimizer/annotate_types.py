@@ -320,8 +320,6 @@ class TypeAnnotator:
 
         if exp.DataType.Type.NULL in (type1, type2):
             return exp.DataType.Type.NULL
-        if exp.DataType.Type.UNKNOWN in (type1, type2):
-            return exp.DataType.Type.UNKNOWN
 
         return type2 if type2 in self.coerces_to.get(type1, {}) else type1
 
