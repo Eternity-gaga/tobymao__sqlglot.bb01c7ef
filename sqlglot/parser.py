@@ -2886,23 +2886,6 @@ class Parser(metaclass=_Parser):
         reference = self._parse_references()
         options = {}
 
-        while self._match(TokenType.ON):
-            if not self._match_set((TokenType.DELETE, TokenType.UPDATE)):
-                self.raise_error("Expected DELETE or UPDATE")
-
-            kind = self._prev.text.lower()
-
-            if self._match(TokenType.NO_ACTION):
-                action = "NO ACTION"
-            elif self._match(TokenType.SET):
-                self._match_set((TokenType.NULL, TokenType.DEFAULT))
-                action = "SET " + self._prev.text.upper()
-            else:
-                self._advance()
-                action = self._prev.text.upper()
-
-            options[kind] = action
-
         return self.expression(
             exp.ForeignKey, expressions=expressions, reference=reference, **options  # type: ignore
         )
