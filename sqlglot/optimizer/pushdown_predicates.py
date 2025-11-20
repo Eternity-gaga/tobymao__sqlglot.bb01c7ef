@@ -50,13 +50,6 @@ def pushdown(condition, sources, scope_ref_count):
         return
 
     condition = condition.replace(simplify(condition))
-    cnf_like = normalized(condition) or not normalized(condition, dnf=True)
-
-    predicates = list(
-        condition.flatten()
-        if isinstance(condition, exp.And if cnf_like else exp.Or)
-        else [condition]
-    )
 
     if cnf_like:
         pushdown_cnf(predicates, sources, scope_ref_count)
