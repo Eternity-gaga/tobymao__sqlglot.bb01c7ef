@@ -791,34 +791,6 @@ class Parser(metaclass=_Parser):
                 errors=merge_errors(self.errors),
             )
 
-    def raise_error(self, message: str, token: t.Optional[Token] = None) -> None:
-        """
-        Appends an error in the list of recorded errors or raises it, depending on the chosen
-        error level setting.
-        """
-        token = token or self._curr or self._prev or Token.string("")
-        start = self._find_token(token)
-        end = start + len(token.text)
-        start_context = self.sql[max(start - self.error_message_context, 0) : start]
-        highlight = self.sql[start:end]
-        end_context = self.sql[end : end + self.error_message_context]
-
-        error = ParseError.new(
-            f"{message}. Line {token.line}, Col: {token.col}.\n"
-            f"  {start_context}\033[4m{highlight}\033[0m{end_context}",
-            description=message,
-            line=token.line,
-            col=token.col,
-            start_context=start_context,
-            highlight=highlight,
-            end_context=end_context,
-        )
-
-        if self.error_level == ErrorLevel.IMMEDIATE:
-            raise error
-
-        self.errors.append(error)
-
     def expression(
         self, exp_class: t.Type[exp.Expression], comments: t.Optional[t.List[str]] = None, **kwargs
     ) -> exp.Expression:
@@ -909,27 +881,6 @@ class Parser(metaclass=_Parser):
 
         self._parse_query_modifiers(expression)
         return expression
-
-    def _parse_drop(self, default_kind: t.Optional[str] = None) -> t.Optional[exp.Expression]:
-        start = self._prev
-        temporary = self._match(TokenType.TEMPORARY)
-        materialized = self._match(TokenType.MATERIALIZED)
-        kind = self._match_set(self.CREATABLES) and self._prev.text
-        if not kind:
-            if default_kind:
-                kind = default_kind
-            else:
-                return self._parse_as_command(start)
-
-        return self.expression(
-            exp.Drop,
-            exists=self._parse_exists(),
-            this=self._parse_table(schema=True),
-            kind=kind,
-            temporary=temporary,
-            materialized=materialized,
-            cascade=self._match(TokenType.CASCADE),
-        )
 
     def _parse_exists(self, not_: bool = False) -> t.Optional[bool]:
         return (
@@ -1126,12 +1077,6 @@ class Parser(metaclass=_Parser):
 
         return None
 
-    def _parse_fallback(self, no=False) -> exp.Expression:
-        self._match_text_seq("FALLBACK")
-        return self.expression(
-            exp.FallbackProperty, no=no, protection=self._match_text_seq("PROTECTION")
-        )
-
     def _parse_with_property(
         self,
     ) -> t.Union[t.Optional[exp.Expression], t.List[t.Optional[exp.Expression]]]:
@@ -1257,28 +1202,6 @@ class Parser(metaclass=_Parser):
             autotemp=autotemp,
         )
 
-    def _parse_withisolatedloading(self) -> exp.Expression:
-        self._match(TokenType.WITH)
-        no = self._match_text_seq("NO")
-        concurrent = self._match_text_seq("CONCURRENT")
-        self._match_text_seq("ISOLATED", "LOADING")
-        for_all = self._match_text_seq("FOR", "ALL")
-        for_insert = self._match_text_seq("FOR", "INSERT")
-        for_none = self._match_text_seq("FOR", "NONE")
-        return self.expression(
-            exp.IsolatedLoadingProperty,
-            no=no,
-            concurrent=concurrent,
-            for_all=for_all,
-            for_insert=for_insert,
-            for_none=for_none,
-        )
-
-    def _parse_partition_by(self) -> t.List[t.Optional[exp.Expression]]:
-        if self._match(TokenType.PARTITION_BY):
-            return self._parse_csv(self._parse_conjunction)
-        return []
-
     def _parse_partitioned_by(self) -> exp.Expression:
         self._match(TokenType.EQ)
         return self.expression(
@@ -1372,11 +1295,6 @@ class Parser(metaclass=_Parser):
             overwrite=overwrite,
         )
 
-    def _parse_row(self) -> t.Optional[exp.Expression]:
-        if not self._match(TokenType.FORMAT):
-            return None
-        return self._parse_row_format()
-
     def _parse_row_format(self, match_row: bool = False) -> t.Optional[exp.Expression]:
         if match_row and not self._match_pair(TokenType.ROW, TokenType.FORMAT):
             return None
@@ -1421,16 +1339,6 @@ class Parser(metaclass=_Parser):
             serde=self._match_text_seq("SERDE") and self._parse_string(),
         )
 
-    def _parse_delete(self) -> exp.Expression:
-        self._match(TokenType.FROM)
-
-        return self.expression(
-            exp.Delete,
-            this=self._parse_table(schema=True),
-            using=self._parse_csv(lambda: self._match(TokenType.USING) and self._parse_table()),
-            where=self._parse_where(),
-        )
-
     def _parse_update(self) -> exp.Expression:
         return self.expression(
             exp.Update,
@@ -1473,14 +1381,6 @@ class Parser(metaclass=_Parser):
             lazy=lazy,
             options=options,
             expression=self._parse_select(nested=True),
-        )
-
-    def _parse_partition(self) -> t.Optional[exp.Expression]:
-        if not self._match(TokenType.PARTITION):
-            return None
-
-        return self.expression(
-            exp.Partition, expressions=self._parse_wrapped_csv(self._parse_conjunction)
         )
 
     def _parse_value(self) -> exp.Expression:
@@ -2029,9 +1929,6 @@ class Parser(metaclass=_Parser):
             seed=seed,
         )
 
-    def _parse_pivots(self) -> t.List[t.Optional[exp.Expression]]:
-        return list(iter(self._parse_pivot, None))
-
     def _parse_pivot(self) -> t.Optional[exp.Expression]:
         index = self._index
 
@@ -2107,14 +2004,6 @@ class Parser(metaclass=_Parser):
             return None
 
         return self._parse_wrapped_csv(self._parse_grouping_set)
-
-    def _parse_grouping_set(self) -> t.Optional[exp.Expression]:
-        if self._match(TokenType.L_PAREN):
-            grouping_set = self._parse_csv(self._parse_column)
-            self._match_r_paren()
-            return self.expression(exp.Tuple, expressions=grouping_set)
-
-        return self._parse_column()
 
     def _parse_having(self, skip_having_token: bool = False) -> t.Optional[exp.Expression]:
         if not skip_having_token and not self._match(TokenType.HAVING):
@@ -2259,19 +2148,6 @@ class Parser(metaclass=_Parser):
             this = self._parse_is(this)
 
         return this
-
-    def _parse_is(self, this: t.Optional[exp.Expression]) -> exp.Expression:
-        negate = self._match(TokenType.NOT)
-        if self._match(TokenType.DISTINCT_FROM):
-            klass = exp.NullSafeEQ if negate else exp.NullSafeNEQ
-            return self.expression(klass, this=this, expression=self._parse_expression())
-
-        this = self.expression(
-            exp.Is,
-            this=this,
-            expression=self._parse_null() or self._parse_boolean(),
-        )
-        return self.expression(exp.Not, this=this) if negate else this
 
     def _parse_in(self, this: t.Optional[exp.Expression]) -> exp.Expression:
         unnest = self._parse_unnest()
@@ -2520,117 +2396,8 @@ class Parser(metaclass=_Parser):
 
         return this
 
-    def _parse_primary(self) -> t.Optional[exp.Expression]:
-        if self._match_set(self.PRIMARY_PARSERS):
-            token_type = self._prev.token_type
-            primary = self.PRIMARY_PARSERS[token_type](self, self._prev)
-
-            if token_type == TokenType.STRING:
-                expressions = [primary]
-                while self._match(TokenType.STRING):
-                    expressions.append(exp.Literal.string(self._prev.text))
-                if len(expressions) > 1:
-                    return self.expression(exp.Concat, expressions=expressions)
-            return primary
-
-        if self._match_pair(TokenType.DOT, TokenType.NUMBER):
-            return exp.Literal.number(f"0.{self._prev.text}")
-
-        if self._match(TokenType.L_PAREN):
-            comments = self._prev_comments
-            query = self._parse_select()
-
-            if query:
-                expressions = [query]
-            else:
-                expressions = self._parse_csv(
-                    lambda: self._parse_alias(self._parse_conjunction(), explicit=True)
-                )
-
-            this = seq_get(expressions, 0)
-            self._parse_query_modifiers(this)
-            self._match_r_paren()
-
-            if isinstance(this, exp.Subqueryable):
-                this = self._parse_set_operations(
-                    self._parse_subquery(this=this, parse_alias=False)
-                )
-            elif len(expressions) > 1:
-                this = self.expression(exp.Tuple, expressions=expressions)
-            else:
-                this = self.expression(exp.Paren, this=this)
-
-            if this and comments:
-                this.comments = comments
-
-            return this
-
-        return None
-
     def _parse_field(self, any_token: bool = False) -> t.Optional[exp.Expression]:
         return self._parse_primary() or self._parse_function() or self._parse_id_var(any_token)
-
-    def _parse_function(
-        self, functions: t.Optional[t.Dict[str, t.Callable]] = None
-    ) -> t.Optional[exp.Expression]:
-        if not self._curr:
-            return None
-
-        token_type = self._curr.token_type
-
-        if self._match_set(self.NO_PAREN_FUNCTION_PARSERS):
-            return self.NO_PAREN_FUNCTION_PARSERS[token_type](self)
-
-        if not self._next or self._next.token_type != TokenType.L_PAREN:
-            if token_type in self.NO_PAREN_FUNCTIONS:
-                self._advance()
-                return self.expression(self.NO_PAREN_FUNCTIONS[token_type])
-
-            return None
-
-        if token_type not in self.FUNC_TOKENS:
-            return None
-
-        this = self._curr.text
-        upper = this.upper()
-        self._advance(2)
-
-        parser = self.FUNCTION_PARSERS.get(upper)
-
-        if parser:
-            this = parser(self)
-        else:
-            subquery_predicate = self.SUBQUERY_PREDICATES.get(token_type)
-
-            if subquery_predicate and self._curr.token_type in (TokenType.SELECT, TokenType.WITH):
-                this = self.expression(subquery_predicate, this=self._parse_select())
-                self._match_r_paren()
-                return this
-
-            if functions is None:
-                functions = self.FUNCTIONS
-
-            function = functions.get(upper)
-            args = self._parse_csv(self._parse_lambda)
-
-            if function:
-                # Clickhouse supports function calls like foo(x, y)(z), so for these we need to also parse the
-                # second parameter list (i.e. "(z)") and the corresponding function will receive both arg lists.
-                if count_params(function) == 2:
-                    params = None
-                    if self._match_pair(TokenType.R_PAREN, TokenType.L_PAREN):
-                        params = self._parse_csv(self._parse_lambda)
-
-                    this = function(args, params)
-                else:
-                    this = function(args)
-
-                self.validate_expression(this, args)
-            else:
-                this = self.expression(exp.Anonymous, this=this, expressions=args)
-
-        self._match_r_paren(this)
-        return self._parse_window(this)
 
     def _parse_user_defined_function(
         self, kind: t.Optional[TokenType] = None
@@ -2723,21 +2490,6 @@ class Parser(metaclass=_Parser):
         self._match_r_paren()
         return self.expression(exp.Schema, this=this, expressions=args)
 
-    def _parse_column_def(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:
-        kind = self._parse_types()
-
-        constraints = []
-        while True:
-            constraint = self._parse_column_constraint()
-            if not constraint:
-                break
-            constraints.append(constraint)
-
-        if not kind and not constraints:
-            return this
-
-        return self.expression(exp.ColumnDef, this=this, kind=kind, constraints=constraints)
-
     def _parse_column_constraint(self) -> t.Optional[exp.Expression]:
         this = self._parse_references()
 
@@ -2808,21 +2560,6 @@ class Parser(metaclass=_Parser):
 
         return self.expression(exp.ColumnConstraint, this=this, kind=kind)
 
-    def _parse_constraint(self) -> t.Optional[exp.Expression]:
-        if not self._match(TokenType.CONSTRAINT):
-            return self._parse_unnamed_constraint()
-
-        this = self._parse_id_var()
-        expressions = []
-
-        while True:
-            constraint = self._parse_unnamed_constraint() or self._parse_function()
-            if not constraint:
-                break
-            expressions.append(constraint)
-
-        return self.expression(exp.Constraint, this=this, expressions=expressions)
-
     def _parse_unnamed_constraint(self) -> t.Optional[exp.Expression]:
         if not self._match_set(self.CONSTRAINT_PARSERS):
             return None
@@ -2868,19 +2605,6 @@ class Parser(metaclass=_Parser):
 
         return options
 
-    def _parse_references(self) -> t.Optional[exp.Expression]:
-        if not self._match(TokenType.REFERENCES):
-            return None
-
-        expressions = None
-        this = self._parse_id_var()
-
-        if self._match(TokenType.L_PAREN, advance=False):
-            expressions = self._parse_wrapped_id_vars()
-
-        options = self._parse_key_constraint_options()
-        return self.expression(exp.Reference, this=this, expressions=expressions, options=options)
-
     def _parse_foreign_key(self) -> exp.Expression:
         expressions = self._parse_wrapped_id_vars()
         reference = self._parse_references()
@@ -2912,61 +2636,10 @@ class Parser(metaclass=_Parser):
         options = self._parse_key_constraint_options()
         return self.expression(exp.PrimaryKey, expressions=expressions, options=options)
 
-    def _parse_bracket(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:
-        if not self._match_set((TokenType.L_BRACKET, TokenType.L_BRACE)):
-            return this
-
-        bracket_kind = self._prev.token_type
-        expressions: t.List[t.Optional[exp.Expression]]
-
-        if self._match(TokenType.COLON):
-            expressions = [self.expression(exp.Slice, expression=self._parse_conjunction())]
-        else:
-            expressions = self._parse_csv(lambda: self._parse_slice(self._parse_conjunction()))
-
-        # https://duckdb.org/docs/sql/data_types/struct.html#creating-structs
-        if bracket_kind == TokenType.L_BRACE:
-            this = self.expression(exp.Struct, expressions=expressions)
-        elif not this or this.name.upper() == "ARRAY":
-            this = self.expression(exp.Array, expressions=expressions)
-        else:
-            expressions = apply_index_offset(expressions, -self.index_offset)
-            this = self.expression(exp.Bracket, this=this, expressions=expressions)
-
-        if not self._match(TokenType.R_BRACKET) and bracket_kind == TokenType.L_BRACKET:
-            self.raise_error("Expected ]")
-        elif not self._match(TokenType.R_BRACE) and bracket_kind == TokenType.L_BRACE:
-            self.raise_error("Expected }")
-
-        this.comments = self._prev_comments
-        return self._parse_bracket(this)
-
     def _parse_slice(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:
         if self._match(TokenType.COLON):
             return self.expression(exp.Slice, this=this, expression=self._parse_conjunction())
         return this
-
-    def _parse_case(self) -> t.Optional[exp.Expression]:
-        ifs = []
-        default = None
-
-        expression = self._parse_conjunction()
-
-        while self._match(TokenType.WHEN):
-            this = self._parse_conjunction()
-            self._match(TokenType.THEN)
-            then = self._parse_conjunction()
-            ifs.append(self.expression(exp.If, this=this, true=then))
-
-        if self._match(TokenType.ELSE):
-            default = self._parse_conjunction()
-
-        if not self._match(TokenType.END):
-            self.raise_error("Expected END after CASE", self._prev)
-
-        return self._parse_window(
-            self.expression(exp.Case, this=expression, ifs=ifs, default=default)
-        )
 
     def _parse_if(self) -> t.Optional[exp.Expression]:
         if self._match(TokenType.L_PAREN):
@@ -2983,17 +2656,6 @@ class Parser(metaclass=_Parser):
             this = self.expression(exp.If, this=condition, true=true, false=false)
 
         return self._parse_window(this)
-
-    def _parse_extract(self) -> exp.Expression:
-        this = self._parse_function() or self._parse_var() or self._parse_type()
-
-        if self._match(TokenType.FROM):
-            return self.expression(exp.Extract, this=this, expression=self._parse_bitwise())
-
-        if not self._match(TokenType.COMMA):
-            self.raise_error("Expected FROM or comma after EXTRACT", self._prev)
-
-        return self.expression(exp.Extract, this=this, expression=self._parse_bitwise())
 
     def _parse_cast(self, strict: bool) -> exp.Expression:
         this = self._parse_conjunction()
@@ -3265,11 +2927,6 @@ class Parser(metaclass=_Parser):
             return self.PRIMARY_PARSERS[TokenType.STRING](self, self._prev)
         return self._parse_placeholder()
 
-    def _parse_number(self) -> t.Optional[exp.Expression]:
-        if self._match(TokenType.NUMBER):
-            return self.PRIMARY_PARSERS[TokenType.NUMBER](self, self._prev)
-        return self._parse_placeholder()
-
     def _parse_identifier(self) -> t.Optional[exp.Expression]:
         if self._match(TokenType.IDENTIFIER):
             return self.expression(exp.Identifier, this=self._prev.text, quoted=True)
@@ -3359,9 +3016,6 @@ class Parser(metaclass=_Parser):
 
         return this
 
-    def _parse_wrapped_id_vars(self) -> t.List[t.Optional[exp.Expression]]:
-        return self._parse_wrapped_csv(self._parse_id_var)
-
     def _parse_wrapped_csv(
         self, parse_method: t.Callable, sep: TokenType = TokenType.COMMA
     ) -> t.List[t.Optional[exp.Expression]]:
@@ -3435,12 +3089,6 @@ class Parser(metaclass=_Parser):
 
     def _parse_drop_column(self) -> t.Optional[exp.Expression]:
         return self._match(TokenType.DROP) and self._parse_drop(default_kind="COLUMN")
-
-    # https://docs.aws.amazon.com/athena/latest/ug/alter-table-drop-partition.html
-    def _parse_drop_partition(self, exists: t.Optional[bool] = None) -> exp.Expression:
-        return self.expression(
-            exp.DropPartition, expressions=self._parse_csv(self._parse_partition), exists=exists
-        )
 
     def _parse_add_constraint(self) -> t.Optional[exp.Expression]:
         this = None
