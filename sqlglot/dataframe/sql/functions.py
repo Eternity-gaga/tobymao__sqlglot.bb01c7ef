@@ -702,6 +702,7 @@ def hash(*cols: ColumnOrName) -> Column:
 
 
 def xxhash64(*cols: ColumnOrName) -> Column:
+    """Computes the xxHash64 hash of the input columns"""
     args = cols[1:] if len(cols) > 1 else []
     return Column.invoke_anonymous_function(cols[0], "XXHASH64", *args)
 
