@@ -3382,13 +3382,10 @@ class Parser(metaclass=_Parser):
         )
 
     def _parse_transaction(self) -> exp.Expression:
-        this = None
         if self._match_texts(self.TRANSACTION_KIND):
             this = self._prev.text
 
         self._match_texts({"TRANSACTION", "WORK"})
-
-        modes = []
         while True:
             mode = []
             while self._match(TokenType.VAR):
