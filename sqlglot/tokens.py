@@ -779,29 +779,7 @@ class Tokenizer(metaclass=_Tokenizer):
         return self.tokens
 
     def _scan(self, until: t.Optional[t.Callable] = None) -> None:
-        while self.size and not self._end:
-            self._start = self._current
-            self._advance()
-
-            if not self._char:
-                break
-
-            white_space = self.WHITE_SPACE.get(self._char)  # type: ignore
-            identifier_end = self._IDENTIFIERS.get(self._char)  # type: ignore
-
-            if white_space:
-                if white_space == TokenType.BREAK:
-                    self._col = 1
-                    self._line += 1
-            elif self._char.isdigit():  # type:ignore
-                self._scan_number()
-            elif identifier_end:
-                self._scan_identifier(identifier_end)
-            else:
-                self._scan_keywords()
-
-            if until and until():
-                break
+        pass
 
     def _chars(self, size: int) -> str:
         if size == 1:
