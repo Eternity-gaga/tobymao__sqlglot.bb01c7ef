@@ -24,18 +24,28 @@ class GroupedData:
         return [getattr(F, func_name)(name).alias(f"{func_name}({name})") for name in cols]
 
     @operation(Operation.SELECT)
-    def agg(self, *exprs: t.Union[Column, t.Dict[str, str]]) -> DataFrame:
-        columns = (
-            [Column(f"{agg_func}({column_name})") for column_name, agg_func in exprs[0].items()]
-            if isinstance(exprs[0], dict)
-            else exprs
+    def agg(self, *exprs: t.Union[Column, t.Dict[str, str]]) ->DataFrame:
+        """TODO: Implement this function"""
+        from sqlglot.dataframe.sql.dataframe import DataFrame
+    
+        columns: t.List[Column] = []
+    
+        for expr in exprs:
+            if isinstance(expr, dict):
+                for col_name, func_name in expr.items():
+                    func = getattr(F, func_name.lower())
+                    columns.append(func(col_name).alias(f"{func_name.lower()}({col_name})"))
+            else:
+                columns.append(expr)
+    
+        if not columns:
+            raise ValueError("No expressions provided for aggregation")
+    
+        return DataFrame(
+            spark=self.spark,
+            columns=self.group_by_cols + columns,
+            last_op=Operation.SELECT,
         )
-        cols = self._df._ensure_and_normalize_cols(columns)
-
-        expression = self._df.expression.group_by(
-            *[x.expression for x in self.group_by_cols]
-        ).select(*[x.expression for x in self.group_by_cols + cols], append=False)
-        return self._df.copy(expression=expression)
 
     def count(self) -> DataFrame:
         return self.agg(F.count("*").alias("count"))
