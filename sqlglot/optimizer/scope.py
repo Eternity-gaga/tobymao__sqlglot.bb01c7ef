@@ -526,8 +526,8 @@ def _set_udtf_scope(scope):
 
 
 def _traverse_derived_tables(derived_tables, scope, scope_type):
-    sources = {}
     is_cte = scope_type == ScopeType.CTE
+    sources = {}
 
     for derived_table in derived_tables:
         recursive_scope = None
