@@ -3711,7 +3711,7 @@ def _apply_conjunction_builder(
     dialect=None,
     **opts,
 ):
-    expressions = [exp for exp in expressions if exp is not None and exp != ""]
+    expressions = [exp for exp in expressions if exp != "" and exp is not None]
     if not expressions:
         return instance
 
@@ -3719,7 +3719,7 @@ def _apply_conjunction_builder(
 
     existing = inst.args.get(arg)
     if append and existing is not None:
-        expressions = [existing.this if into else existing] + list(expressions)
+        expressions = list(expressions) + [existing.this if into else existing]
 
     node = and_(*expressions, dialect=dialect, **opts)
 
@@ -4018,12 +4018,8 @@ def not_(expression, dialect=None, **opts) -> Not:
     Returns:
         Not: the new condition
     """
-    this = condition(
-        expression,
-        dialect=dialect,
-        **opts,
-    )
-    return Not(this=_wrap_operator(this))
+    expr = maybe_parse(expression, into=Condition, dialect=dialect, **opts)
+    return Not(this=expr)
 
 
 def paren(expression) -> Paren:
