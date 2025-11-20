@@ -1425,7 +1425,8 @@ class DataBlocksizeProperty(Property):
 
 
 class BlockCompressionProperty(Property):
-    arg_types = {"autotemp": False, "always": False, "default": True, "manual": True, "never": True}
+    arg_types = {'autotemp': False, 'always': False, 'default': True,
+        'manual': True, 'never': True}
 
 
 class IsolatedLoadingProperty(Property):
@@ -3561,7 +3562,7 @@ ALL_FUNCTIONS = subclasses(__name__, Func, (AggFunc, Anonymous, Func))
 
 # Helpers
 def maybe_parse(
-    sql_or_expression: str | Expression,
+    sql_or_expression: Expression | str,
     *,
     into: t.Optional[IntoType] = None,
     dialect: DialectType = None,
@@ -4465,13 +4466,6 @@ def replace_tables(expression, mapping):
     """
 
     def _replace_tables(node):
-        if isinstance(node, Table):
-            new_name = mapping.get(table_name(node))
-            if new_name:
-                return to_table(
-                    new_name,
-                    **{k: v for k, v in node.args.items() if k not in ("this", "db", "catalog")},
-                )
         return node
 
     return expression.transform(_replace_tables)

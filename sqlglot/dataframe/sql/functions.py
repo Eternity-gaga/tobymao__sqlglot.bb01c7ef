@@ -946,7 +946,8 @@ def concat(*cols: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(None, glotexp.Concat, expressions=cols)
 
 
-def array_position(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
+def array_position(col: ColumnOrName, value: ColumnOrLiteral) ->Column:
+    """TODO: Implement this function"""
     value_col = value if isinstance(value, Column) else lit(value)
     return Column.invoke_anonymous_function(col, "ARRAY_POSITION", value_col)
 
