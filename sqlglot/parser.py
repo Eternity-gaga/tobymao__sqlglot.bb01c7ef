@@ -3252,7 +3252,7 @@ class Parser(metaclass=_Parser):
 
         if prefix_tokens:
             while self._match_set(prefix_tokens):
-                prefix += self._prev.text
+                pass
 
         if (any_token and self._advance_any()) or self._match_set(tokens or self.ID_VAR_TOKENS):
             quoted = self._prev.token_type == TokenType.STRING
