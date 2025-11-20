@@ -3128,78 +3128,49 @@ class Parser(metaclass=_Parser):
     def _parse_named_window(self) -> t.Optional[exp.Expression]:
         return self._parse_window(self._parse_id_var(), alias=True)
 
-    def _parse_window(
-        self, this: t.Optional[exp.Expression], alias: bool = False
-    ) -> t.Optional[exp.Expression]:
-        if self._match(TokenType.FILTER):
-            where = self._parse_wrapped(self._parse_where)
-            this = self.expression(exp.Filter, this=this, expression=where)
-
-        # T-SQL allows the OVER (...) syntax after WITHIN GROUP.
-        # https://learn.microsoft.com/en-us/sql/t-sql/functions/percentile-disc-transact-sql?view=sql-server-ver16
-        if self._match(TokenType.WITHIN_GROUP):
-            order = self._parse_wrapped(self._parse_order)
-            this = self.expression(exp.WithinGroup, this=this, expression=order)
-
-        # SQL spec defines an optional [ { IGNORE | RESPECT } NULLS ] OVER
-        # Some dialects choose to implement and some do not.
-        # https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html
-
-        # There is some code above in _parse_lambda that handles
-        #   SELECT FIRST_VALUE(TABLE.COLUMN IGNORE|RESPECT NULLS) OVER ...
-
-        # The below changes handle
-        #   SELECT FIRST_VALUE(TABLE.COLUMN) IGNORE|RESPECT NULLS OVER ...
-
-        # Oracle allows both formats
-        #   (https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/img_text/first_value.html)
-        #   and Snowflake chose to do the same for familiarity
-        #   https://docs.snowflake.com/en/sql-reference/functions/first_value.html#usage-notes
-        if self._match(TokenType.IGNORE_NULLS):
-            this = self.expression(exp.IgnoreNulls, this=this)
-        elif self._match(TokenType.RESPECT_NULLS):
-            this = self.expression(exp.RespectNulls, this=this)
-
-        # bigquery select from window x AS (partition by ...)
-        if alias:
-            self._match(TokenType.ALIAS)
-        elif not self._match(TokenType.OVER):
+    def _parse_window(self, this: t.Optional[exp.Expression], alias: bool = False) -> t.Optional[exp.Expression]:
+        if not self._match(TokenType.OVER):
             return this
 
         if not self._match(TokenType.L_PAREN):
-            return self.expression(exp.Window, this=this, alias=self._parse_id_var(False))
+            alias = self._parse_id_var()
+            return self.expression(exp.Window, this=this, alias=alias)
 
-        window_alias = self._parse_id_var(any_token=False, tokens=self.WINDOW_ALIAS_TOKENS)
-        partition = self._parse_partition_by()
-        order = self._parse_order()
+        partition = None
+        order = None
+        spec = None
+
+        if self._match(TokenType.PARTITION_BY):
+            partition = self._parse_csv(self._parse_conjunction)
+
+        if self._match(TokenType.ORDER_BY):
+            order = self._parse_order()
+
         kind = self._match_set((TokenType.ROWS, TokenType.RANGE)) and self._prev.text
 
         if kind:
-            self._match(TokenType.BETWEEN)
-            start = self._parse_window_spec()
-            self._match(TokenType.AND)
-            end = self._parse_window_spec()
-
-            spec = self.expression(
-                exp.WindowSpec,
-                kind=kind,
-                start=start["value"],
-                start_side=start["side"],
-                end=end["value"],
-                end_side=end["side"],
-            )
-        else:
-            spec = None
+            if self._match(TokenType.BETWEEN):
+                spec = {
+                    "kind": kind,
+                    "start": self._parse_window_spec(),
+                    "end": self._parse_window_spec(),
+                }
+            else:
+                spec = {
+                    "kind": kind,
+                    "start": self._parse_window_spec(),
+                }
 
         self._match_r_paren()
 
+        alias = self._parse_id_var() if alias else None
         return self.expression(
             exp.Window,
             this=this,
             partition_by=partition,
             order=order,
             spec=spec,
-            alias=window_alias,
+            alias=alias,
         )
 
     def _parse_window_spec(self) -> t.Dict[str, t.Optional[str | exp.Expression]]:
