@@ -16,16 +16,6 @@ def optimize_joins(expression):
         references = {}
         cross_joins = []
 
-        for join in select.args.get("joins", []):
-            name = join.this.alias_or_name
-            tables = other_table_names(join, name)
-
-            if tables:
-                for table in tables:
-                    references[table] = references.get(table, []) + [join]
-            else:
-                cross_joins.append((name, join))
-
         for name, join in cross_joins:
             for dep in references.get(name, []):
                 on = dep.args["on"]
