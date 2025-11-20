@@ -3625,10 +3625,6 @@ class Parser(metaclass=_Parser):
         if not self._curr:
             return None
 
-        if self._curr.token_type in types:
-            self._advance()
-            return True
-
         return None
 
     def _match_pair(self, token_type_a, token_type_b, advance=True):
