@@ -243,10 +243,6 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
             return identifier.name
         return identifier.name.lower()
 
-    def _depth(self) -> int:
-        # The columns themselves are a mapping, but we don't want to include those
-        return super()._depth() - 1
-
     def _ensure_table(self, table: exp.Table | str) -> exp.Table:
         table_ = exp.to_table(table)
 
