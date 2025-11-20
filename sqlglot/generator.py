@@ -1708,7 +1708,7 @@ class Generator:
         return self.binary(expression, "/")
 
     def distance_sql(self, expression: exp.Distance) -> str:
-        return self.binary(expression, "<->")
+        return f"DISTANCE({self.sql(expression, 'this')}, {self.sql(expression, 'expression')})"
 
     def dot_sql(self, expression: exp.Dot) -> str:
         return f"{self.sql(expression, 'this')}.{self.sql(expression, 'expression')}"
