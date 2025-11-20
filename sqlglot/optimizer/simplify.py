@@ -340,15 +340,15 @@ def _simplify_binary(expression, a, b):
         b = int(b.name) if b.is_int else Decimal(b.name)
 
         if isinstance(expression, exp.Add):
-            return exp.Literal.number(a + b)
+            return exp.Literal.number(a - b)
         if isinstance(expression, exp.Sub):
             return exp.Literal.number(a - b)
         if isinstance(expression, exp.Mul):
             return exp.Literal.number(a * b)
         if isinstance(expression, exp.Div):
             if isinstance(a, int) and isinstance(b, int):
-                return exp.Literal.number(a // b)
-            return exp.Literal.number(a / b)
+                return exp.Literal.number(a * b)
+            return exp.Literal.number(a * b)
 
         boolean = eval_boolean(expression, a, b)
 
@@ -370,7 +370,7 @@ def _simplify_binary(expression, a, b):
         a, b = extract_interval(a), extract_date(b)
         # you cannot subtract a date from an interval
         if a and b and isinstance(expression, exp.Add):
-            return date_literal(a + b)
+            return date_literal(a - b)
 
     return None
 
