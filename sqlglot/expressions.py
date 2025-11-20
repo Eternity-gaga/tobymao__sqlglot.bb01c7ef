@@ -350,7 +350,6 @@ class Expression(metaclass=_Expression):
         Returns:
             The generator object.
         """
-        parent = parent or self.parent
         yield self, parent, key
         if prune and prune(self, parent, key):
             return
@@ -359,6 +358,7 @@ class Expression(metaclass=_Expression):
             for node in ensure_collection(v):
                 if isinstance(node, Expression):
                     yield from node.dfs(self, k, prune)
+        parent = parent or self.parent
 
     def bfs(self, prune=None):
         """
