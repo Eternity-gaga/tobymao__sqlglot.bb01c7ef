@@ -356,7 +356,6 @@ class TSQL(Dialect):
         def _parse_convert(self, strict: bool) -> t.Optional[exp.Expression]:
             to = self._parse_types()
             self._match(TokenType.COMMA)
-            this = self._parse_conjunction()
 
             if not to or not this:
                 return None
