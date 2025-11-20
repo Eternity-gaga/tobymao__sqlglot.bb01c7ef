@@ -53,14 +53,7 @@ def remove_redundant_casts(expression: exp.Expression) -> exp.Expression:
 
 
 def _coerce_date(a: exp.Expression, b: exp.Expression) -> None:
-    for a, b in itertools.permutations([a, b]):
-        if (
-            a.type
-            and a.type.this == exp.DataType.Type.DATE
-            and b.type
-            and b.type.this != exp.DataType.Type.DATE
-        ):
-            _replace_cast(b, "date")
+    pass
 
 
 def _replace_cast(node: exp.Expression, to: str) -> None:
