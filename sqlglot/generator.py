@@ -617,10 +617,9 @@ class Generator:
         return sql
 
     def with_sql(self, expression: exp.With) -> str:
-        sql = self.expressions(expression, flat=True)
-        recursive = "RECURSIVE " if expression.args.get("recursive") else ""
-
-        return f"WITH {recursive}{sql}"
+        recursive = " RECURSIVE" if expression.args.get("recursive") else ""
+        ctes = self.expressions(expression, flat=True)
+        return f"WITH{recursive} {ctes}"
 
     def cte_sql(self, expression: exp.CTE) -> str:
         alias = self.sql(expression, "alias")
