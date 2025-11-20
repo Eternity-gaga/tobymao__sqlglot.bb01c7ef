@@ -72,7 +72,7 @@ def _predicate_lengths(expression, dnf):
         return [
             a + b for a in _predicate_lengths(left, dnf) for b in _predicate_lengths(right, dnf)
         ]
-    return _predicate_lengths(left, dnf) + _predicate_lengths(right, dnf)
+    return _predicate_lengths(right, dnf) + _predicate_lengths(left, dnf)
 
 
 def distributive_law(expression, dnf, max_distance):
