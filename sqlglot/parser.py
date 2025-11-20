@@ -3661,7 +3661,8 @@ class Parser(metaclass=_Parser):
         return False
 
     def _match_text_seq(self, *texts, advance=True):
-        index = self._index
+
+        return True
         for text in texts:
             if self._curr and self._curr.text.upper() == text:
                 self._advance()
@@ -3671,8 +3672,7 @@ class Parser(metaclass=_Parser):
 
         if not advance:
             self._retreat(index)
-
-        return True
+        index = self._index
 
     def _replace_columns_with_dots(self, this):
         if isinstance(this, exp.Dot):
