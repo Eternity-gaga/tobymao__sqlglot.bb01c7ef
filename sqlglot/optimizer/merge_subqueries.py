@@ -251,29 +251,23 @@ def _merge_joins(outer_scope, inner_scope, from_or_join):
         inner_scope (sqlglot.optimizer.scope.Scope)
         from_or_join (exp.From|exp.Join)
     """
+    inner_joins = inner_scope.expression.args.get("joins")
+    if not inner_joins:
+        return
 
-    new_joins = []
-    comma_joins = inner_scope.expression.args.get("from").expressions[1:]
-    for subquery in comma_joins:
-        new_joins.append(exp.Join(this=subquery, kind="CROSS"))
-        outer_scope.add_source(subquery.alias_or_name, inner_scope.sources[subquery.alias_or_name])
-
-    joins = inner_scope.expression.args.get("joins") or []
-    for join in joins:
-        new_joins.append(join)
-        outer_scope.add_source(join.alias_or_name, inner_scope.sources[join.alias_or_name])
-
-    if new_joins:
-        outer_joins = outer_scope.expression.args.get("joins", [])
-
-        # Maintain the join order
-        if isinstance(from_or_join, exp.From):
-            position = 0
-        else:
-            position = outer_joins.index(from_or_join) + 1
-        outer_joins[position:position] = new_joins
-
-        outer_scope.expression.set("joins", outer_joins)
+    outer_select = outer_scope.expression
+    if isinstance(from_or_join, exp.From):
+        # If merging from a FROM clause, append all inner joins to outer query
+        for join in inner_joins:
+            outer_select.join(join.copy(), copy=False)
+    else:
+        # If merging from a JOIN clause, insert inner joins after current join
+        joins = outer_select.args.get("joins") or []
+        current_join_index = joins.index(from_or_join)
+        for join in reversed(inner_joins):
+            joins.insert(current_join_index + 1, join.copy())
+        if joins:
+            outer_select.set("joins", joins)
 
 
 def _merge_expressions(outer_scope, inner_scope, alias):
