@@ -77,7 +77,6 @@ def _parse_format(args):
 
 
 def _parse_eomonth(args):
-    date = seq_get(args, 0)
     month_lag = seq_get(args, 1)
     unit = DATE_DELTA_INTERVAL.get("month")
 
