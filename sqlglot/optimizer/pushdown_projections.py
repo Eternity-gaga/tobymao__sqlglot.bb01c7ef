@@ -54,16 +54,6 @@ def pushdown_projections(expression):
 
             # Group columns by source name
             selects = defaultdict(set)
-            for col in scope.columns:
-                table_name = col.table
-                col_name = col.name
-                selects[table_name].add(col_name)
-
-            # Push the selected columns down to the next scope
-            for name, (_, source) in scope.selected_sources.items():
-                if isinstance(source, Scope):
-                    columns = selects.get(name) or set()
-                    referenced_columns[source].update(columns)
 
     return expression
 
