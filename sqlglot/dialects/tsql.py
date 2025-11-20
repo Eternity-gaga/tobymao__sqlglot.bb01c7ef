@@ -310,6 +310,12 @@ class TSQL(Dialect):
             TokenType.END: lambda self: self._parse_command(),
         }
 
+        def _parse_returns(self) -> exp.Expression:
+            table = self._parse_id_var(any_token=False, tokens=self.RETURNS_TABLE_TOKENS)
+            returns = super()._parse_returns()
+            returns.set("table", table)
+            return returns
+
         def _parse_system_time(self) -> t.Optional[exp.Expression]:
             if not self._match_text_seq("FOR", "SYSTEM_TIME"):
                 return None
@@ -341,17 +347,6 @@ class TSQL(Dialect):
                 self.raise_error("Unable to parse FOR SYSTEM_TIME clause")
 
             return system_time
-
-        def _parse_table_parts(self, schema: bool = False) -> exp.Expression:
-            table = super()._parse_table_parts(schema=schema)
-            table.set("system_time", self._parse_system_time())
-            return table
-
-        def _parse_returns(self) -> exp.Expression:
-            table = self._parse_id_var(any_token=False, tokens=self.RETURNS_TABLE_TOKENS)
-            returns = super()._parse_returns()
-            returns.set("table", table)
-            return returns
 
         def _parse_convert(self, strict: bool) -> t.Optional[exp.Expression]:
             to = self._parse_types()
@@ -410,6 +405,11 @@ class TSQL(Dialect):
 
             expressions = self._parse_csv(self._parse_udf_kwarg)
             return self.expression(exp.UserDefinedFunction, this=this, expressions=expressions)
+
+        def _parse_table_parts(self, schema: bool = False) -> exp.Expression:
+            table = super()._parse_table_parts(schema=schema)
+            table.set("system_time", self._parse_system_time())
+            return table
 
     class Generator(generator.Generator):
         LOCKING_READS_SUPPORTED = True
