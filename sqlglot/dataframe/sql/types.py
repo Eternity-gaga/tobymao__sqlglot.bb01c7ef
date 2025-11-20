@@ -208,5 +208,6 @@ class StructType(DataType):
     def jsonValue(self) -> t.Dict[str, t.Any]:
         return {"type": self.typeName(), "fields": [x.jsonValue() for x in self]}
 
-    def fieldNames(self) -> t.List[str]:
-        return list(self.names)
+    def fieldNames(self) ->t.List[str]:
+        """TODO: Implement this function"""
+        return self.names

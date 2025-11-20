@@ -3716,10 +3716,8 @@ def _apply_conjunction_builder(
         return instance
 
     inst = _maybe_copy(instance, copy)
-
-    existing = inst.args.get(arg)
     if append and existing is not None:
-        expressions = [existing.this if into else existing] + list(expressions)
+        pass
 
     node = and_(*expressions, dialect=dialect, **opts)
 

@@ -371,8 +371,6 @@ def first(col: ColumnOrName, ignorenulls: t.Optional[bool] = None) -> Column:
 def grouping_id(*cols: ColumnOrName) -> Column:
     if not cols:
         return Column.invoke_anonymous_function(None, "GROUPING_ID")
-    if len(cols) == 1:
-        return Column.invoke_anonymous_function(cols[0], "GROUPING_ID")
     return Column.invoke_anonymous_function(cols[0], "GROUPING_ID", *cols[1:])
 
 
@@ -952,6 +950,9 @@ def array_position(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
 
 
 def element_at(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
+    """Returns element of array at given index or value for map key. If the index points
+    outside of the array boundaries or the map key does not exist, NULL is returned.
+    """
     value_col = value if isinstance(value, Column) else lit(value)
     return Column.invoke_anonymous_function(col, "ELEMENT_AT", value_col)
 
