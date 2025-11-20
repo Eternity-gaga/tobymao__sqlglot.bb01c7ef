@@ -7,22 +7,6 @@ from sqlglot.schema import AbstractMappingSchema
 
 
 class Table:
-    def __init__(self, columns, rows=None, column_range=None):
-        self.columns = tuple(columns)
-        self.column_range = column_range
-        self.reader = RowReader(self.columns, self.column_range)
-        self.rows = rows or []
-        if rows:
-            assert len(rows[0]) == len(self.columns)
-        self.range_reader = RangeReader(self)
-
-    def add_columns(self, *columns: str) -> None:
-        self.columns += columns
-        if self.column_range:
-            self.column_range = range(
-                self.column_range.start, self.column_range.stop + len(columns)
-            )
-        self.reader = RowReader(self.columns, self.column_range)
 
     def append(self, row):
         assert len(row) == len(self.columns)
@@ -34,9 +18,6 @@ class Table:
     @property
     def width(self):
         return len(self.columns)
-
-    def __len__(self):
-        return len(self.rows)
 
     def __iter__(self):
         return TableIter(self)
