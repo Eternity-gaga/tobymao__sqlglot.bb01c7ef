@@ -69,7 +69,6 @@ class WindowSpec:
         window_spec = self.copy()
         if window_spec.expression.args.get("order") is None:
             window_spec.expression.set("order", exp.Order(expressions=[]))
-        order_by = window_spec.expression.args["order"].expressions
         order_by.extend(expressions)
         window_spec.expression.args["order"].set("expressions", order_by)
         return window_spec
