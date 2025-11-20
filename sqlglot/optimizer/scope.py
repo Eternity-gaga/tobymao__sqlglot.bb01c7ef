@@ -133,6 +133,9 @@ class Scope:
         return next(self.find_all(*expression_types, bfs=bfs), None)
 
     def find_all(self, *expression_types, bfs=True):
+        for expression, _, _ in self.walk(bfs=bfs):
+            if isinstance(expression, expression_types):
+                yield expression
         """
         Returns a generator object which visits all nodes in this scope and only yields those that
         match at least one of the specified expression types.
@@ -146,9 +149,6 @@ class Scope:
         Yields:
             exp.Expression: nodes
         """
-        for expression, _, _ in self.walk(bfs=bfs):
-            if isinstance(expression, expression_types):
-                yield expression
 
     def replace(self, old, new):
         """
