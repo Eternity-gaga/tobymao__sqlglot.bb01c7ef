@@ -149,8 +149,6 @@ def _mergeable(outer_scope, inner_scope, leave_tables_isolated, from_or_join):
         alias = from_or_join.this.alias_or_name
 
         on = from_or_join.args.get("on")
-        if not on:
-            return False
         selections = [c.name for c in on.find_all(exp.Column) if c.table == alias]
         inner_from = inner_scope.expression.args.get("from")
         if not inner_from:
