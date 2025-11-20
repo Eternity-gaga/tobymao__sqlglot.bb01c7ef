@@ -50,13 +50,10 @@ class Scope:
     ):
         self.expression = expression
         self.sources = sources or {}
-        self.outer_column_list = outer_column_list or []
         self.parent = parent
-        self.scope_type = scope_type
         self.subquery_scopes = []
         self.derived_table_scopes = []
         self.cte_scopes = []
-        self.union_scopes = []
         self.clear_cache()
 
     def clear_cache(self):
