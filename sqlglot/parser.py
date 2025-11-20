@@ -3690,7 +3690,15 @@ class Parser(metaclass=_Parser):
         return this
 
     def _replace_lambda(self, node, lambda_variables):
-        if isinstance(node, exp.Column):
-            if node.name in lambda_variables:
-                return node.this
+        """Replace lambda variables in an expression with their references.
+    
+        Args:
+            node: The expression node to transform
+            lambda_variables: Set of lambda variable names to replace
+        
+        Returns:
+            The transformed expression with lambda variables replaced
+        """
+        if isinstance(node, exp.Identifier) and node.name in lambda_variables:
+            return exp.Var(this=node.name)
         return node
