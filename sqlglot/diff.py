@@ -104,41 +104,38 @@ class ChangeDistiller:
     Chawathe et al. described in http://ilpubs.stanford.edu:8090/115/1/1995-46.pdf.
     """
 
+    def _bigram_histo(self, expression: exp.Expression) -> t.DefaultDict[str, int]:
+        if id(expression) in self._bigram_histo_cache:
+            return self._bigram_histo_cache[id(expression)]
+
+        expression_str = self._sql_generator.generate(expression)
+        count = max(0, len(expression_str) - 1)
+        bigram_histo: t.DefaultDict[str, int] = defaultdict(int)
+        for i in range(count):
+            bigram_histo[expression_str[i : i + 2]] += 1
+
+        self._bigram_histo_cache[id(expression)] = bigram_histo
+        return bigram_histo
+
     def __init__(self, f: float = 0.6, t: float = 0.6) -> None:
         self.f = f
         self.t = t
         self._sql_generator = Dialect().generator()
 
-    def diff(self, source: exp.Expression, target: exp.Expression) -> t.List[Edit]:
-        self._source = source
-        self._target = target
-        self._source_index = {id(n[0]): n[0] for n in source.bfs()}
-        self._target_index = {id(n[0]): n[0] for n in target.bfs()}
-        self._unmatched_source_nodes = set(self._source_index)
-        self._unmatched_target_nodes = set(self._target_index)
-        self._bigram_histo_cache: t.Dict[int, t.DefaultDict[str, int]] = {}
+    def _dice_coefficient(self, source: exp.Expression, target: exp.Expression) -> float:
+        source_histo = self._bigram_histo(source)
+        target_histo = self._bigram_histo(target)
 
-        matching_set = self._compute_matching_set()
-        return self._generate_edit_script(matching_set)
+        total_grams = sum(source_histo.values()) + sum(target_histo.values())
+        if not total_grams:
+            return 1.0 if source == target else 0.0
 
-    def _generate_edit_script(self, matching_set: t.Set[t.Tuple[int, int]]) -> t.List[Edit]:
-        edit_script: t.List[Edit] = []
-        for removed_node_id in self._unmatched_source_nodes:
-            edit_script.append(Remove(self._source_index[removed_node_id]))
-        for inserted_node_id in self._unmatched_target_nodes:
-            edit_script.append(Insert(self._target_index[inserted_node_id]))
-        for kept_source_node_id, kept_target_node_id in matching_set:
-            source_node = self._source_index[kept_source_node_id]
-            target_node = self._target_index[kept_target_node_id]
-            if not isinstance(source_node, LEAF_EXPRESSION_TYPES) or source_node == target_node:
-                edit_script.extend(
-                    self._generate_move_edits(source_node, target_node, matching_set)
-                )
-                edit_script.append(Keep(source_node, target_node))
-            else:
-                edit_script.append(Update(source_node, target_node))
+        overlap_len = 0
+        overlapping_grams = set(source_histo) & set(target_histo)
+        for g in overlapping_grams:
+            overlap_len += min(source_histo[g], target_histo[g])
 
-        return edit_script
+        return 2 * overlap_len / total_grams
 
     def _generate_move_edits(
         self, source: exp.Expression, target: exp.Expression, matching_set: t.Set[t.Tuple[int, int]]
@@ -200,6 +197,37 @@ class ChangeDistiller:
 
         return matching_set
 
+    def _generate_edit_script(self, matching_set: t.Set[t.Tuple[int, int]]) -> t.List[Edit]:
+        edit_script: t.List[Edit] = []
+        for removed_node_id in self._unmatched_source_nodes:
+            edit_script.append(Remove(self._source_index[removed_node_id]))
+        for inserted_node_id in self._unmatched_target_nodes:
+            edit_script.append(Insert(self._target_index[inserted_node_id]))
+        for kept_source_node_id, kept_target_node_id in matching_set:
+            source_node = self._source_index[kept_source_node_id]
+            target_node = self._target_index[kept_target_node_id]
+            if not isinstance(source_node, LEAF_EXPRESSION_TYPES) or source_node == target_node:
+                edit_script.extend(
+                    self._generate_move_edits(source_node, target_node, matching_set)
+                )
+                edit_script.append(Keep(source_node, target_node))
+            else:
+                edit_script.append(Update(source_node, target_node))
+
+        return edit_script
+
+    def diff(self, source: exp.Expression, target: exp.Expression) -> t.List[Edit]:
+        self._source = source
+        self._target = target
+        self._source_index = {id(n[0]): n[0] for n in source.bfs()}
+        self._target_index = {id(n[0]): n[0] for n in target.bfs()}
+        self._unmatched_source_nodes = set(self._source_index)
+        self._unmatched_target_nodes = set(self._target_index)
+        self._bigram_histo_cache: t.Dict[int, t.DefaultDict[str, int]] = {}
+
+        matching_set = self._compute_matching_set()
+        return self._generate_edit_script(matching_set)
+
     def _compute_leaf_matching_set(self) -> t.Set[t.Tuple[int, int]]:
         candidate_matchings: t.List[t.Tuple[float, int, exp.Expression, exp.Expression]] = []
         source_leaves = list(_get_leaves(self._source))
@@ -232,34 +260,6 @@ class ChangeDistiller:
                 self._unmatched_target_nodes.remove(id(target_leaf))
 
         return matching_set
-
-    def _dice_coefficient(self, source: exp.Expression, target: exp.Expression) -> float:
-        source_histo = self._bigram_histo(source)
-        target_histo = self._bigram_histo(target)
-
-        total_grams = sum(source_histo.values()) + sum(target_histo.values())
-        if not total_grams:
-            return 1.0 if source == target else 0.0
-
-        overlap_len = 0
-        overlapping_grams = set(source_histo) & set(target_histo)
-        for g in overlapping_grams:
-            overlap_len += min(source_histo[g], target_histo[g])
-
-        return 2 * overlap_len / total_grams
-
-    def _bigram_histo(self, expression: exp.Expression) -> t.DefaultDict[str, int]:
-        if id(expression) in self._bigram_histo_cache:
-            return self._bigram_histo_cache[id(expression)]
-
-        expression_str = self._sql_generator.generate(expression)
-        count = max(0, len(expression_str) - 1)
-        bigram_histo: t.DefaultDict[str, int] = defaultdict(int)
-        for i in range(count):
-            bigram_histo[expression_str[i : i + 2]] += 1
-
-        self._bigram_histo_cache[id(expression)] = bigram_histo
-        return bigram_histo
 
 
 def _get_leaves(expression: exp.Expression) -> t.Iterator[exp.Expression]:
