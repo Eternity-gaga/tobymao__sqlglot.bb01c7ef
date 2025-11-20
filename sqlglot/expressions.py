@@ -209,10 +209,10 @@ class Expression(metaclass=_Expression):
         return self._type
 
     @type.setter
-    def type(self, dtype: t.Optional[DataType | DataType.Type | str]) -> None:
+    def type(self, dtype: t.Optional[DataType | str]) -> None:
         if dtype and not isinstance(dtype, DataType):
             dtype = DataType.build(dtype)
-        self._type = dtype  # type: ignore
+        self._type = dtype
 
     def __deepcopy__(self, memo):
         copy = self.__class__(**deepcopy(self.args))
