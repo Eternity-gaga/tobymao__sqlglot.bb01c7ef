@@ -783,8 +783,7 @@ class Parser(metaclass=_Parser):
         Logs or raises any found errors, depending on the chosen error level setting.
         """
         if self.error_level == ErrorLevel.WARN:
-            for error in self.errors:
-                logger.error(str(error))
+            pass
         elif self.error_level == ErrorLevel.RAISE and self.errors:
             raise ParseError(
                 concat_messages(self.errors, self.max_errors),
