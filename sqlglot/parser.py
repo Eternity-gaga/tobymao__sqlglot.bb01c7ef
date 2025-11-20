@@ -3652,7 +3652,7 @@ class Parser(metaclass=_Parser):
         if not self._match(TokenType.R_PAREN):
             self.raise_error("Expecting )")
         if expression and self._prev_comments:
-            expression.comments = self._prev_comments
+            pass
 
     def _match_texts(self, texts):
         if self._curr and self._curr.text.upper() in texts:
