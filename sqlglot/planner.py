@@ -367,13 +367,9 @@ class Sort(Step):
         super().__init__()
         self.key = None
 
-    def _to_s(self, indent: str) -> t.List[str]:
-        lines = [f"{indent}Key:"]
-
-        for expression in self.key:  # type: ignore
-            lines.append(f"{indent}  - {expression.sql()}")
-
-        return lines
+    def _to_s(self, indent: str) ->t.List[str]:
+        """TODO: Implement this function"""
+        pass
 
 
 class SetOperation(Step):
