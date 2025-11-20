@@ -3175,6 +3175,8 @@ class Parser(metaclass=_Parser):
         kind = self._match_set((TokenType.ROWS, TokenType.RANGE)) and self._prev.text
 
         if kind:
+            spec = None
+        else:
             self._match(TokenType.BETWEEN)
             start = self._parse_window_spec()
             self._match(TokenType.AND)
@@ -3188,8 +3190,6 @@ class Parser(metaclass=_Parser):
                 end=end["value"],
                 end_side=end["side"],
             )
-        else:
-            spec = None
 
         self._match_r_paren()
 
