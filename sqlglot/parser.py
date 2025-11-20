@@ -1292,20 +1292,6 @@ class Parser(metaclass=_Parser):
     def _parse_create_like(self) -> t.Optional[exp.Expression]:
         table = self._parse_table(schema=True)
         options = []
-        while self._match_texts(("INCLUDING", "EXCLUDING")):
-            this = self._prev.text.upper()
-            id_var = self._parse_id_var()
-
-            if not id_var:
-                return None
-
-            options.append(
-                self.expression(
-                    exp.Property,
-                    this=this,
-                    value=exp.Var(this=id_var.this.upper()),
-                )
-            )
         return self.expression(exp.LikeProperty, this=table, expressions=options)
 
     def _parse_sortkey(self, compound: bool = False) -> exp.Expression:
