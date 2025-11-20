@@ -2466,7 +2466,6 @@ class Parser(metaclass=_Parser):
 
         this = self._parse_id_var()
         self._match(TokenType.COLON)
-        data_type = self._parse_types()
 
         if not data_type:
             return None
