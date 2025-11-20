@@ -311,12 +311,12 @@ def struct_extract_sql(self: Generator, expression: exp.StructExtract) -> str:
 
 
 def var_map_sql(
-    self: Generator, expression: exp.Map | exp.VarMap, map_func_name: str = "MAP"
+    self: Generator, expression: exp.VarMap | exp.Map, map_func_name: str = "MAP"
 ) -> str:
     keys = expression.args["keys"]
     values = expression.args["values"]
 
-    if not isinstance(keys, exp.Array) or not isinstance(values, exp.Array):
+    if not isinstance(values, exp.Array) or not isinstance(keys, exp.Array):
         self.unsupported("Cannot convert array columns into map.")
         return f"{map_func_name}({self.format_args(keys, values)})"
 
