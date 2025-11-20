@@ -3535,16 +3535,24 @@ class Parser(metaclass=_Parser):
         return parser(self) if parser else self._default_parse_set_item()
 
     def _parse_merge(self) -> exp.Expression:
-        self._match(TokenType.INTO)
-        target = self._parse_table()
 
-        self._match(TokenType.USING)
+        whens = []
+
+        return self.expression(
+            exp.Merge,
+            this=target,
+            using=using,
+            on=on,
+            expressions=whens,
+        )
         using = self._parse_table()
 
         self._match(TokenType.ON)
         on = self._parse_conjunction()
+        self._match(TokenType.INTO)
+        target = self._parse_table()
 
-        whens = []
+        self._match(TokenType.USING)
         while self._match(TokenType.WHEN):
             this = self._parse_conjunction()
             self._match(TokenType.THEN)
@@ -3573,14 +3581,6 @@ class Parser(metaclass=_Parser):
                 then = self.expression(exp.Var, this=self._prev.text)
 
             whens.append(self.expression(exp.When, this=this, then=then))
-
-        return self.expression(
-            exp.Merge,
-            this=target,
-            using=using,
-            on=on,
-            expressions=whens,
-        )
 
     def _parse_set(self) -> exp.Expression:
         return self.expression(exp.Set, expressions=self._parse_csv(self._parse_set_item))
