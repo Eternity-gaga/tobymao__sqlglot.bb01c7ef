@@ -465,10 +465,6 @@ class MySQL(Dialect):
 
             target = self.sql(expression, "target")
             target = f" {target}" if target else ""
-            if expression.name in {"COLUMNS", "INDEX"}:
-                target = f" FROM{target}"
-            elif expression.name == "GRANTS":
-                target = f" FOR{target}"
 
             db = self._prefixed_sql("FROM", expression, "db")
 

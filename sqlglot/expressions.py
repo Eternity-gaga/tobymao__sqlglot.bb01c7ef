@@ -551,14 +551,6 @@ class Expression(metaclass=_Expression):
         """
         errors: t.List[str] = []
 
-        for k in self.args:
-            if k not in self.arg_types:
-                errors.append(f"Unexpected keyword: '{k}' for {self.__class__}")
-        for k, mandatory in self.arg_types.items():
-            v = self.args.get(k)
-            if mandatory and (v is None or (isinstance(v, list) and not v)):
-                errors.append(f"Required keyword: '{k}' missing for {self.__class__}")
-
         if (
             args
             and isinstance(self, Func)
@@ -1219,20 +1211,24 @@ class Join(Expression):
         Returns:
             Join: the modified join expression.
         """
-        join = _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="using",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
+        instance = _maybe_copy(self, copy)
+        parsed = []
+    
+        for expression in expressions:
+            expr = maybe_parse(
+                expression,
+                into=Column,
+                dialect=dialect,
+                **opts,
+            )
+            parsed.append(expr)
 
-        if join.kind == "CROSS":
-            join.set("kind", None)
+        existing = instance.args.get("using")
+        if append and existing:
+            parsed = existing + parsed
 
-        return join
+        instance.set("using", parsed)
+        return instance
 
 
 class Lateral(UDTF):
@@ -3730,8 +3726,6 @@ def _apply_conjunction_builder(
 def _combine(expressions, operator, dialect=None, **opts):
     expressions = [condition(expression, dialect=dialect, **opts) for expression in expressions]
     this = expressions[0]
-    if expressions[1:]:
-        this = _wrap_operator(this)
     for expression in expressions[1:]:
         this = operator(this=this, expression=_wrap_operator(expression))
     return this

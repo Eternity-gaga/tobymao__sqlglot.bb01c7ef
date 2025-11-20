@@ -53,11 +53,6 @@ def replace_branch_and_sequence_ids_with_cte_name(
                 _set_alias_name(id, ctes_in_join[0].alias_or_name)
                 return
 
-        for cte in reversed(expression_context.ctes):
-            if id.alias_or_name in (cte.args["branch_id"], cte.args["sequence_id"]):
-                _set_alias_name(id, cte.alias_or_name)
-                return
-
 
 def _set_alias_name(id: exp.Identifier, name: str):
     id.set("this", name)
@@ -71,7 +66,7 @@ def _ensure_expressions(values: t.List[NORMALIZE_INPUT]) -> t.List[exp.Expressio
         elif isinstance(value, Column):
             results.append(value.expression)
         elif isinstance(value, exp.Expression):
-            results.append(value)
-        else:
             raise ValueError(f"Got an invalid type to normalize: {type(value)}")
+        else:
+            results.append(value)
     return results
