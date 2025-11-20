@@ -460,11 +460,6 @@ class DataFrame:
             column_value_mapping[name]
             for name in {x.alias_or_name: None for x in join_columns + self_columns + other_columns}
         ]
-        new_df = self.copy(
-            expression=self.expression.join(
-                other_df.latest_cte_name, on=join_clause.expression, join_type=join_type
-            )
-        )
         new_df.expression = new_df._add_ctes_to_expression(
             new_df.expression, other_df.expression.ctes
         )
