@@ -70,19 +70,6 @@ class Schema(abc.ABC):
 
 
 class AbstractMappingSchema(t.Generic[T]):
-    def __init__(
-        self,
-        mapping: dict | None = None,
-    ) -> None:
-        self.mapping = mapping or {}
-        self.mapping_trie = self._build_trie(self.mapping)
-        self._supported_table_args: t.Tuple[str, ...] = tuple()
-
-    def _build_trie(self, schema: t.Dict) -> t.Dict:
-        return new_trie(tuple(reversed(t)) for t in flatten_schema(schema, depth=self._depth()))
-
-    def _depth(self) -> int:
-        return dict_depth(self.mapping)
 
     @property
     def supported_table_args(self) -> t.Tuple[str, ...]:
@@ -98,10 +85,14 @@ class AbstractMappingSchema(t.Generic[T]):
 
         return self._supported_table_args
 
-    def table_parts(self, table: exp.Table) -> t.List[str]:
-        if isinstance(table.this, exp.ReadCSV):
-            return [table.this.name]
-        return [table.text(part) for part in TABLE_ARGS if table.text(part)]
+    def _nested_get(
+        self, parts: t.Sequence[str], d: t.Optional[t.Dict] = None, raise_on_missing=True
+    ) -> t.Optional[t.Any]:
+        return _nested_get(
+            d or self.mapping,
+            *zip(self.supported_table_args, reversed(parts)),
+            raise_on_missing=raise_on_missing,
+        )
 
     def find(
         self, table: exp.Table, trie: t.Optional[t.Dict] = None, raise_on_missing: bool = True
@@ -122,14 +113,23 @@ class AbstractMappingSchema(t.Generic[T]):
                 return None
         return self._nested_get(parts, raise_on_missing=raise_on_missing)
 
-    def _nested_get(
-        self, parts: t.Sequence[str], d: t.Optional[t.Dict] = None, raise_on_missing=True
-    ) -> t.Optional[t.Any]:
-        return _nested_get(
-            d or self.mapping,
-            *zip(self.supported_table_args, reversed(parts)),
-            raise_on_missing=raise_on_missing,
-        )
+    def table_parts(self, table: exp.Table) -> t.List[str]:
+        if isinstance(table.this, exp.ReadCSV):
+            return [table.this.name]
+        return [table.text(part) for part in TABLE_ARGS if table.text(part)]
+
+    def _build_trie(self, schema: t.Dict) -> t.Dict:
+        return new_trie(tuple(reversed(t)) for t in flatten_schema(schema, depth=self._depth()))
+    def __init__(
+        self,
+        mapping: dict | None = None,
+    ) -> None:
+        self.mapping = mapping or {}
+        self.mapping_trie = self._build_trie(self.mapping)
+        self._supported_table_args: t.Tuple[str, ...] = tuple()
+
+    def _depth(self) -> int:
+        return dict_depth(self.mapping)
 
 
 class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
