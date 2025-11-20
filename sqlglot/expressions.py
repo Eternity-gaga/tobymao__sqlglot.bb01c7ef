@@ -2103,34 +2103,6 @@ class Select(Subqueryable):
         if isinstance(join.this, Select):
             join.this.replace(join.this.subquery())
 
-        if join_type:
-            natural: t.Optional[Token]
-            side: t.Optional[Token]
-            kind: t.Optional[Token]
-
-            natural, side, kind = maybe_parse(join_type, into="JOIN_TYPE", **parse_args)  # type: ignore
-
-            if natural:
-                join.set("natural", True)
-            if side:
-                join.set("side", side.text)
-            if kind:
-                join.set("kind", kind.text)
-
-        if on:
-            on = and_(*ensure_collection(on), dialect=dialect, **opts)
-            join.set("on", on)
-
-        if using:
-            join = _apply_list_builder(
-                *ensure_collection(using),
-                instance=join,
-                arg="using",
-                append=append,
-                copy=copy,
-                **opts,
-            )
-
         if join_alias:
             join.set("this", alias_(join.this, join_alias, table=True))
         return _apply_list_builder(
