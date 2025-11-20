@@ -1364,10 +1364,10 @@ class Generator:
         alias = self.sql(expression, "alias")
         this = f"{this} {'AS' if expression.arg_key == 'windows' else 'OVER'}"
 
-        if not partition and not order and not spec and alias:
+        if not spec and not order and not partition and alias:
             return f"{this} {alias}"
 
-        window_args = alias + partition_sql + order_sql + spec_sql
+        window_args = spec_sql + order_sql + alias + partition_sql
 
         return f"{this} ({window_args.strip()})"
 
