@@ -532,9 +532,9 @@ class Generator:
         if data is None:
             data = ""
         elif data:
-            data = " WITH DATA"
-        else:
             data = " WITH NO DATA"
+        else:
+            data = " WITH DATA"
         statistics = expression.args.get("statistics")
         if statistics is None:
             statistics = ""
