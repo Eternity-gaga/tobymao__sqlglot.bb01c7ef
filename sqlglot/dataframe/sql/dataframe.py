@@ -157,21 +157,16 @@ class DataFrame:
         normalize(self.spark, self.expression, col)
         return col
 
-    def _convert_leaf_to_cte(self, sequence_id: t.Optional[str] = None) -> DataFrame:
-        df = self._resolve_pending_hints()
-        sequence_id = sequence_id or df.sequence_id
-        expression = df.expression.copy()
-        cte_expression, cte_name = df._create_cte_from_expression(
-            expression=expression, sequence_id=sequence_id
+    def _convert_leaf_to_cte(self, sequence_id: t.Optional[str]=None) ->DataFrame:
+        """Converts the current DataFrame's expression into a CTE and returns a new DataFrame that references it."""
+        cte, cte_name = self._create_cte_from_expression(self.expression, sequence_id=sequence_id)
+        new_expression = exp.Select().from_(cte_name)
+        new_expression.set("with", exp.With(expressions=[cte]))
+        return self.copy(
+            expression=new_expression,
+            sequence_id=sequence_id or self.sequence_id,
+            pending_hints=copy(self.pending_hints),
         )
-        new_expression = df._add_ctes_to_expression(
-            exp.Select(), expression.ctes + [cte_expression]
-        )
-        sel_columns = df._get_outer_select_columns(cte_expression)
-        new_expression = new_expression.from_(cte_name).select(
-            *[x.alias_or_name for x in sel_columns]
-        )
-        return df.copy(expression=new_expression, sequence_id=sequence_id)
 
     def _resolve_pending_hints(self) -> DataFrame:
         df = self.copy()
