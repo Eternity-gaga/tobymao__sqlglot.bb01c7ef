@@ -206,6 +206,11 @@ class Expression(metaclass=_Expression):
 
     @property
     def type(self) -> t.Optional[DataType]:
+        """Returns the data type of this expression if it has been inferred by the optimizer.
+    
+        Returns:
+            The DataType of this expression if known, None otherwise.
+        """
         return self._type
 
     @type.setter
