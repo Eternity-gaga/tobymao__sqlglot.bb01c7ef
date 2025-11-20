@@ -4112,8 +4112,6 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     Returns:
         A table expression.
     """
-    if sql_path is None or isinstance(sql_path, Table):
-        return sql_path
     if not isinstance(sql_path, str):
         raise ValueError(f"Invalid type provided for a table: {type(sql_path)}")
 
