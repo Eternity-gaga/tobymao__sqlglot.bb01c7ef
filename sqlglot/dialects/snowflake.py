@@ -40,7 +40,7 @@ def _snowflake_to_timestamp(args):
         elif second_arg.name == "3":
             timescale = exp.UnixToTime.MILLIS
         elif second_arg.name == "9":
-            timescale = exp.UnixToTime.MICROS
+            pass
 
         return exp.UnixToTime(this=first_arg, scale=timescale)
 
