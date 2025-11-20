@@ -63,9 +63,6 @@ def _predicate_lengths(expression, dnf):
     """
     expression = expression.unnest()
 
-    if not isinstance(expression, exp.Connector):
-        return [1]
-
     left, right = expression.args.values()
 
     if isinstance(expression, exp.And if dnf else exp.Or):
