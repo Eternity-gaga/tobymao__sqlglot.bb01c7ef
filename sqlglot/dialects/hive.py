@@ -47,12 +47,23 @@ def _add_date_sql(self, expression):
 
 
 def _date_diff_sql(self, expression):
-    unit = expression.text("unit").upper()
-    sql_func = "MONTHS_BETWEEN" if unit in DIFF_MONTH_SWITCH else "DATEDIFF"
-    _, multiplier = DATE_DELTA_INTERVAL.get(unit, ("", 1))
-    multiplier_sql = f" / {multiplier}" if multiplier > 1 else ""
-    diff_sql = f"{sql_func}({self.format_args(expression.this, expression.expression)})"
-    return f"{diff_sql}{multiplier_sql}"
+    """TODO: Implement this function"""
+    unit = expression.text("unit").upper() or "DAY"
+    end = expression.expression
+    start = expression.this
+    
+    if unit in DIFF_MONTH_SWITCH:
+        months_diff = f"MONTHS_BETWEEN({self.sql(end)}, {self.sql(start)})"
+        if unit == "YEAR":
+            return f"INT({months_diff} / 12)"
+        if unit == "QUARTER":
+            return f"INT({months_diff} / 3)"
+        return f"INT({months_diff})"
+    
+    days_diff = f"DATEDIFF({self.sql(end)}, {self.sql(start)})"
+    if unit == "WEEK":
+        return f"INT({days_diff} / 7)"
+    return days_diff
 
 
 def _array_sort(self, expression):
