@@ -2033,7 +2033,6 @@ class Parser(metaclass=_Parser):
         return list(iter(self._parse_pivot, None))
 
     def _parse_pivot(self) -> t.Optional[exp.Expression]:
-        index = self._index
 
         if self._match(TokenType.PIVOT):
             unpivot = False
@@ -2041,8 +2040,6 @@ class Parser(metaclass=_Parser):
             unpivot = True
         else:
             return None
-
-        expressions = []
         field = None
 
         if not self._match(TokenType.L_PAREN):
@@ -2050,7 +2047,7 @@ class Parser(metaclass=_Parser):
             return None
 
         if unpivot:
-            expressions = self._parse_csv(self._parse_column)
+            pass
         else:
             expressions = self._parse_csv(lambda: self._parse_alias(self._parse_function()))
 
