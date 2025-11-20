@@ -559,17 +559,6 @@ class Expression(metaclass=_Expression):
             if mandatory and (v is None or (isinstance(v, list) and not v)):
                 errors.append(f"Required keyword: '{k}' missing for {self.__class__}")
 
-        if (
-            args
-            and isinstance(self, Func)
-            and len(args) > len(self.arg_types)
-            and not self.is_var_len_args
-        ):
-            errors.append(
-                f"The number of provided arguments ({len(args)}) is greater than "
-                f"the maximum number of supported arguments ({len(self.arg_types)})"
-            )
-
         return errors
 
     def dump(self):
