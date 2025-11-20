@@ -609,11 +609,8 @@ class DataFrame:
         return final_df
 
     @operation(Operation.FROM)
-    def fillna(
-        self,
-        value: t.Union[ColumnLiterals],
-        subset: t.Optional[t.Union[str, t.Tuple[str, ...], t.List[str]]] = None,
-    ) -> DataFrame:
+    def fillna(self, value: t.Union[ColumnLiterals], subset: t.Optional[t.Union
+        [str, t.Tuple[str, ...], t.List[str]]]=None) ->DataFrame:
         """
         Functionality Difference: If you provide a value to replace a null and that type conflicts
         with the type of the column then PySpark will just ignore your replacement.
@@ -623,34 +620,29 @@ class DataFrame:
         Possibility for improvement: Use `typeof` function to get the type of the column
         and check if it matches the type of the value provided. If not then make it null.
         """
-        from sqlglot.dataframe.sql.functions import lit
-
-        values = None
-        columns = None
         new_df = self.copy()
         all_columns = self._get_outer_select_columns(new_df.expression)
         all_column_mapping = {column.alias_or_name: column for column in all_columns}
-        if isinstance(value, dict):
-            values = list(value.values())
-            columns = self._ensure_and_normalize_cols(list(value))
-        if not columns:
-            columns = self._ensure_and_normalize_cols(subset) if subset else all_columns
-        if not values:
-            values = [value] * len(columns)
-        value_columns = [lit(value) for value in values]
-
-        null_replacement_mapping = {
-            column.alias_or_name: (
-                F.when(column.isNull(), value).otherwise(column).alias(column.alias_or_name)
-            )
-            for column, value in zip(columns, value_columns)
-        }
-        null_replacement_mapping = {**all_column_mapping, **null_replacement_mapping}
-        null_replacement_columns = [
-            null_replacement_mapping[column.alias_or_name] for column in all_columns
-        ]
-        new_df = new_df.select(*null_replacement_columns)
-        return new_df
+    
+        columns = self._ensure_and_normalize_cols(subset) if subset else all_columns
+    
+        replacement_mapping = {}
+        for column in columns:
+            if isinstance(value, dict):
+                replacement_value = value.get(column.alias_or_name)
+                if replacement_value is None:
+                    replacement_mapping[column.alias_or_name] = column
+                    continue
+            else:
+                replacement_value = value
+        
+            replacement_col = F.when(column.isNull(), replacement_value).otherwise(column)
+            replacement_mapping[column.alias_or_name] = replacement_col.alias(column.alias_or_name)
+    
+        replacement_mapping = {**all_column_mapping, **replacement_mapping}
+        replacement_columns = [replacement_mapping[column.alias_or_name] for column in all_columns]
+    
+        return new_df.select(*replacement_columns)
 
     @operation(Operation.FROM)
     def replace(

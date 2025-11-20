@@ -1054,8 +1054,6 @@ def array_max(col: ColumnOrName) -> Column:
 
 
 def sort_array(col: ColumnOrName, asc: t.Optional[bool] = None) -> Column:
-    if asc is not None:
-        return Column.invoke_expression_over_column(col, glotexp.SortArray, asc=asc)
     return Column.invoke_expression_over_column(col, glotexp.SortArray)
 
 
@@ -1182,9 +1180,11 @@ def filter(
     return Column.invoke_expression_over_column(col, glotexp.ArrayFilter, expression=f_expression)
 
 
-def zip_with(
-    left: ColumnOrName, right: ColumnOrName, f: t.Callable[[Column, Column], Column]
-) -> Column:
+def zip_with(left: ColumnOrName, right: ColumnOrName, f: t.Callable[[Column,
+    Column], Column]) ->Column:
+    """Merges two given arrays, element-wise, into a single array using a function.
+    If one array is shorter, nulls are appended at the end to match the length of the longer
+    array, before applying the function."""
     f_expression = _get_lambda_from_func(f)
     return Column.invoke_anonymous_function(left, "ZIP_WITH", right, Column(f_expression))
 
