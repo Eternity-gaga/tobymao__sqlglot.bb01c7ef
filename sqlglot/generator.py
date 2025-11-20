@@ -208,16 +208,11 @@ class Generator:
         comments=True,
     ):
         import sqlglot
-
-        self.time_mapping = time_mapping or {}
         self.time_trie = time_trie
         self.pretty = pretty if pretty is not None else sqlglot.pretty
         self.quote_start = quote_start or "'"
         self.quote_end = quote_end or "'"
         self.identifier_start = identifier_start or '"'
-        self.identifier_end = identifier_end or '"'
-        self.identify = identify
-        self.normalize = normalize
         self.string_escape = string_escape or "'"
         self.identifier_escape = identifier_escape or '"'
         self.pad = pad
@@ -232,10 +227,6 @@ class Generator:
         self._indent = indent
         self._replace_backslash = self.string_escape == "\\"
         self._escaped_quote_end = self.string_escape + self.quote_end
-        self._escaped_identifier_end = self.identifier_escape + self.identifier_end
-        self._leading_comma = leading_comma
-        self._max_text_width = max_text_width
-        self._comments = comments
 
     def generate(self, expression: t.Optional[exp.Expression]) -> str:
         """
