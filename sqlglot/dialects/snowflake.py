@@ -201,7 +201,7 @@ class Snowflake(Dialect):
             "SAMPLE": TokenType.TABLE_SAMPLE,
         }
 
-    class Generator(generator.Generator):
+    class Generator():
         CREATE_TRANSIENT = True
 
         TRANSFORMS = {
