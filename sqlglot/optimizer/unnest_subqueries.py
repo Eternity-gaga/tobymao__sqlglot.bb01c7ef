@@ -90,9 +90,6 @@ def unnest(select, parent_select, sequence):
 def decorrelate(select, parent_select, external_columns, sequence):
     where = select.args.get("where")
 
-    if not where or where.find(exp.Or) or select.find(exp.Limit, exp.Offset):
-        return
-
     table_alias = _alias(sequence)
     keys = []
 
@@ -117,9 +114,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
             return
 
         keys.append((key, column, predicate))
-
-    if not any(isinstance(predicate, exp.EQ) for *_, predicate in keys):
-        return
 
     is_subquery_projection = any(
         node is select.parent for node in parent_select.selects if isinstance(node, exp.Subquery)
@@ -147,12 +141,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
     # if the value of the subquery is not an agg or a key, we need to collect it into an array
     # so that it can be grouped. For subquery projections, we use a MAX aggregation instead.
     agg_func = exp.Max if is_subquery_projection else exp.ArrayAgg
-    if not value.find(exp.AggFunc) and value.this not in group_by:
-        select.select(
-            exp.alias_(agg_func(this=value.this), value.alias, quoted=False),
-            append=False,
-            copy=False,
-        )
 
     # exists queries should not have any selects as it only checks if there are any rows
     # all selects will be added by the optimizer and only used for join keys
@@ -178,40 +166,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
         parent_predicate = _replace(
             parent_predicate.parent, f"ARRAY_ALL({alias}, _x -> _x = {other})"
         )
-    elif isinstance(parent_predicate, exp.Any):
-        if value.this in group_by:
-            parent_predicate = _replace(parent_predicate.parent, f"{other} = {alias}")
-        else:
-            parent_predicate = _replace(parent_predicate, f"ARRAY_ANY({alias}, _x -> _x = {other})")
-    elif isinstance(parent_predicate, exp.In):
-        if value.this in group_by:
-            parent_predicate = _replace(parent_predicate, f"{other} = {alias}")
-        else:
-            parent_predicate = _replace(
-                parent_predicate,
-                f"ARRAY_ANY({alias}, _x -> _x = {parent_predicate.this})",
-            )
-    else:
-        if is_subquery_projection:
-            alias = exp.alias_(alias, select.parent.alias)
-
-        # COUNT always returns 0 on empty datasets, so we need take that into consideration here
-        # by transforming all counts into 0 and using that as the coalesced value
-        if value.find(exp.Count):
-
-            def remove_aggs(node):
-                if isinstance(node, exp.Count):
-                    return exp.Literal.number(0)
-                elif isinstance(node, exp.AggFunc):
-                    return exp.null()
-                return node
-
-            alias = exp.Coalesce(
-                this=alias,
-                expressions=[value.this.transform(remove_aggs)],
-            )
-
-        select.parent.replace(alias)
 
     for key, column, predicate in keys:
         predicate.replace(exp.true())
