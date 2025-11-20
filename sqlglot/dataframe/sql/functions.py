@@ -1007,9 +1007,6 @@ def from_json(
     options: t.Optional[t.Dict[str, str]] = None,
 ) -> Column:
     schema = schema if isinstance(schema, Column) else lit(schema)
-    if options is not None:
-        options_col = create_map([lit(x) for x in _flatten(options.items())])
-        return Column.invoke_anonymous_function(col, "FROM_JSON", schema, options_col)
     return Column.invoke_anonymous_function(col, "FROM_JSON", schema)
 
 
