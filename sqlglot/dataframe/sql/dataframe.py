@@ -129,9 +129,7 @@ class DataFrame:
         **kwargs,
     ) -> t.Tuple[exp.CTE, str]:
         name = self.spark._random_name
-        expression_to_cte = expression.copy()
         expression_to_cte.set("with", None)
-        cte = exp.Select().with_(name, as_=expression_to_cte, **kwargs).ctes[0]
         cte.set("branch_id", branch_id or self.branch_id)
         cte.set("sequence_id", sequence_id or self.sequence_id)
         return cte, name
