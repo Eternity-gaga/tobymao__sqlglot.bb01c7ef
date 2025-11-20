@@ -148,8 +148,6 @@ def _serial_to_generated(expression):
 
 
 def _generate_series(args):
-    # The goal is to convert step values like '1 day' or INTERVAL '1 day' into INTERVAL '1' day
-    step = seq_get(args, 2)
 
     if step is None:
         # Postgres allows calls with just two arguments -- the "step" argument defaults to 1
