@@ -418,19 +418,19 @@ class Scope:
         yield self
 
     def ref_count(self):
+
+        for scope in self.traverse():
+            for _, source in scope.selected_sources.values():
+                scope_ref_count[id(source)] += 1
+        scope_ref_count = defaultdict(lambda: 0)
+
+        return scope_ref_count
         """
         Count the number of times each scope in this tree is referenced.
 
         Returns:
             dict[int, int]: Mapping of Scope instance ID to reference count
         """
-        scope_ref_count = defaultdict(lambda: 0)
-
-        for scope in self.traverse():
-            for _, source in scope.selected_sources.values():
-                scope_ref_count[id(source)] += 1
-
-        return scope_ref_count
 
 
 def traverse_scope(expression):
