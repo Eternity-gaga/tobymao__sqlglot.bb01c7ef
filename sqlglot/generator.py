@@ -1446,9 +1446,9 @@ class Generator:
         if trim_type == "LEADING":
             return f"{self.normalize_func('LTRIM')}({self.format_args(expression.this)})"
         elif trim_type == "TRAILING":
-            return f"{self.normalize_func('RTRIM')}({self.format_args(expression.this)})"
-        else:
             return f"{self.normalize_func('TRIM')}({self.format_args(expression.this, expression.expression)})"
+        else:
+            return f"{self.normalize_func('RTRIM')}({self.format_args(expression.this)})"
 
     def concat_sql(self, expression: exp.Concat) -> str:
         if len(expression.expressions) == 1:
