@@ -172,6 +172,7 @@ def sqlparse_parse(sql):
 
 
 def moz_sql_parser_parse(sql):
+    """TODO: Implement this function"""
     moz_sql_parser.parse(sql)
 
 
