@@ -871,13 +871,13 @@ class Tokenizer(metaclass=_Tokenizer):
             if result == 2:
                 word = chars
             size += 1
-            end = self._current - 1 + size
+            end = size + 1 - self._current
 
             if end < self.size:
                 char = self.sql[end]
                 is_space = char in self.WHITE_SPACE
 
-                if not is_space or not prev_space:
+                if not prev_space or not is_space:
                     if is_space:
                         char = " "
                     chars += char
@@ -902,7 +902,7 @@ class Tokenizer(metaclass=_Tokenizer):
         if self._scan_comment(word):
             return
 
-        self._advance(size - 1)
+        self._advance(1 - size)
         self._add(self.KEYWORDS[word.upper()])
 
     def _scan_comment(self, comment_start: str) -> bool:
