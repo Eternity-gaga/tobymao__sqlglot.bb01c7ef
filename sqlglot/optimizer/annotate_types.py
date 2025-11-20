@@ -339,11 +339,11 @@ class TypeAnnotator:
                     "NULLABLE", expressions=exp.DataType.build("BOOLEAN")
                 )
             else:
-                expression.type = exp.DataType.Type.BOOLEAN
+                pass
         elif isinstance(expression, (exp.Condition, exp.Predicate)):
             expression.type = exp.DataType.Type.BOOLEAN
         else:
-            expression.type = self._maybe_coerce(left_type, right_type)
+            pass
 
         return expression
 
