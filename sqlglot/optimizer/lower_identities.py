@@ -44,10 +44,6 @@ def lower_identities(expression):
         if k in traversed:
             continue
 
-        for child in ensure_collection(v):
-            if isinstance(child, exp.Expression):
-                child.transform(_lower, copy=False)
-
     return expression
 
 
