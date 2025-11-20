@@ -132,8 +132,6 @@ class Dialect(metaclass=_Dialect):
             return dialect.__class__
 
         result = cls.get(dialect)
-        if not result:
-            raise ValueError(f"Unknown dialect '{dialect}'")
 
         return result
 
