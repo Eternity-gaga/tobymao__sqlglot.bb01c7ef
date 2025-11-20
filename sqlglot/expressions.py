@@ -1755,20 +1755,19 @@ class Select(Subqueryable):
         **QUERY_MODIFIERS,
     }
 
-    def from_(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+    def offset(self, expression, dialect=None, copy=True, **opts) -> Select:
         """
-        Set the FROM expression.
+        Set the OFFSET expression.
 
         Example:
-            >>> Select().from_("tbl").select("x").sql()
-            'SELECT x FROM tbl'
+            >>> Select().from_("tbl").select("x").offset(10).sql()
+            'SELECT x FROM tbl OFFSET 10'
 
         Args:
-            *expressions (str | Expression): the SQL code strings to parse.
-                If a `From` instance is passed, this is used as-is.
-                If another `Expression` instance is passed, it will be wrapped in a `From`.
-            append (bool): if `True`, add to any existing expressions.
-                Otherwise, this flattens all the `From` expression into a single expression.
+            expression (str | int | Expression): the SQL code string to parse.
+                This can also be an integer.
+                If a `Offset` instance is passed, this is used as-is.
+                If another `Expression` instance is passed, it will be wrapped in a `Offset`.
             dialect (str): the dialect used to parse the input expression.
             copy (bool): if `False`, modify this expression instance in-place.
             opts (kwargs): other options to use to parse the input expressions.
@@ -1776,15 +1775,63 @@ class Select(Subqueryable):
         Returns:
             Select: the modified expression.
         """
-        return _apply_child_list_builder(
+        return _apply_builder(
+            expression=expression,
+            instance=self,
+            arg="offset",
+            into=Offset,
+            prefix="OFFSET",
+            dialect=dialect,
+            copy=copy,
+            **opts,
+        )
+
+    def distinct(self, distinct=True, copy=True) -> Select:
+        """
+        Set the OFFSET expression.
+
+        Example:
+            >>> Select().from_("tbl").select("x").distinct().sql()
+            'SELECT DISTINCT x FROM tbl'
+
+        Args:
+            distinct (bool): whether the Select should be distinct
+            copy (bool): if `False`, modify this expression instance in-place.
+
+        Returns:
+            Select: the modified expression.
+        """
+        instance = _maybe_copy(self, copy)
+        instance.set("distinct", Distinct() if distinct else None)
+        return instance
+
+    def select(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+        """
+        Append to or set the SELECT expressions.
+
+        Example:
+            >>> Select().select("x", "y").sql()
+            'SELECT x, y'
+
+        Args:
+            *expressions (str | Expression): the SQL code strings to parse.
+                If an `Expression` instance is passed, it will be used as-is.
+            append (bool): if `True`, add to any existing expressions.
+                Otherwise, this resets the expressions.
+            dialect (str): the dialect used to parse the input expressions.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input expressions.
+
+        Returns:
+            Select: the modified expression.
+        """
+        return _apply_list_builder(
             *expressions,
             instance=self,
-            arg="from",
+            arg="expressions",
             append=append,
-            copy=copy,
-            prefix="FROM",
-            into=From,
             dialect=dialect,
+            copy=copy,
             **opts,
         )
 
@@ -1824,18 +1871,18 @@ class Select(Subqueryable):
             **opts,
         )
 
-    def order_by(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+    def cluster_by(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
         """
-        Set the ORDER BY expression.
+        Set the CLUSTER BY expression.
 
         Example:
-            >>> Select().from_("tbl").select("x").order_by("x DESC").sql()
-            'SELECT x FROM tbl ORDER BY x DESC'
+            >>> Select().from_("tbl").select("x").cluster_by("x DESC").sql()
+            'SELECT x FROM tbl CLUSTER BY x DESC'
 
         Args:
             *expressions (str | Expression): the SQL code strings to parse.
                 If a `Group` instance is passed, this is used as-is.
-                If another `Expression` instance is passed, it will be wrapped in a `Order`.
+                If another `Expression` instance is passed, it will be wrapped in a `Cluster`.
             append (bool): if `True`, add to any existing expressions.
                 Otherwise, this flattens all the `Order` expression into a single expression.
             dialect (str): the dialect used to parse the input expression.
@@ -1848,14 +1895,223 @@ class Select(Subqueryable):
         return _apply_child_list_builder(
             *expressions,
             instance=self,
-            arg="order",
+            arg="cluster",
             append=append,
             copy=copy,
-            prefix="ORDER BY",
-            into=Order,
+            prefix="CLUSTER BY",
+            into=Cluster,
             dialect=dialect,
             **opts,
         )
+
+    def lateral(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+        """
+        Append to or set the LATERAL expressions.
+
+        Example:
+            >>> Select().select("x").lateral("OUTER explode(y) tbl2 AS z").from_("tbl").sql()
+            'SELECT x FROM tbl LATERAL VIEW OUTER EXPLODE(y) tbl2 AS z'
+
+        Args:
+            *expressions (str | Expression): the SQL code strings to parse.
+                If an `Expression` instance is passed, it will be used as-is.
+            append (bool): if `True`, add to any existing expressions.
+                Otherwise, this resets the expressions.
+            dialect (str): the dialect used to parse the input expressions.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input expressions.
+
+        Returns:
+            Select: the modified expression.
+        """
+        return _apply_list_builder(
+            *expressions,
+            instance=self,
+            arg="laterals",
+            append=append,
+            into=Lateral,
+            prefix="LATERAL VIEW",
+            dialect=dialect,
+            copy=copy,
+            **opts,
+        )
+
+    def from_(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+        """
+        Set the FROM expression.
+
+        Example:
+            >>> Select().from_("tbl").select("x").sql()
+            'SELECT x FROM tbl'
+
+        Args:
+            *expressions (str | Expression): the SQL code strings to parse.
+                If a `From` instance is passed, this is used as-is.
+                If another `Expression` instance is passed, it will be wrapped in a `From`.
+            append (bool): if `True`, add to any existing expressions.
+                Otherwise, this flattens all the `From` expression into a single expression.
+            dialect (str): the dialect used to parse the input expression.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input expressions.
+
+        Returns:
+            Select: the modified expression.
+        """
+        return _apply_child_list_builder(
+            *expressions,
+            instance=self,
+            arg="from",
+            append=append,
+            copy=copy,
+            prefix="FROM",
+            into=From,
+            dialect=dialect,
+            **opts,
+        )
+
+    @property
+    def named_selects(self) -> t.List[str]:
+        return [e.output_name for e in self.expressions if e.alias_or_name]
+
+    def limit(self, expression, dialect=None, copy=True, **opts) -> Select:
+        """
+        Set the LIMIT expression.
+
+        Example:
+            >>> Select().from_("tbl").select("x").limit(10).sql()
+            'SELECT x FROM tbl LIMIT 10'
+
+        Args:
+            expression (str | int | Expression): the SQL code string to parse.
+                This can also be an integer.
+                If a `Limit` instance is passed, this is used as-is.
+                If another `Expression` instance is passed, it will be wrapped in a `Limit`.
+            dialect (str): the dialect used to parse the input expression.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input expressions.
+
+        Returns:
+            Select: the modified expression.
+        """
+        return _apply_builder(
+            expression=expression,
+            instance=self,
+            arg="limit",
+            into=Limit,
+            prefix="LIMIT",
+            dialect=dialect,
+            copy=copy,
+            **opts,
+        )
+
+    def ctas(self, table, properties=None, dialect=None, copy=True, **opts) -> Create:
+        """
+        Convert this expression to a CREATE TABLE AS statement.
+
+        Example:
+            >>> Select().select("*").from_("tbl").ctas("x").sql()
+            'CREATE TABLE x AS SELECT * FROM tbl'
+
+        Args:
+            table (str | Expression): the SQL code string to parse as the table name.
+                If another `Expression` instance is passed, it will be used as-is.
+            properties (dict): an optional mapping of table properties
+            dialect (str): the dialect used to parse the input table.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input table.
+
+        Returns:
+            Create: the CREATE TABLE AS expression
+        """
+        instance = _maybe_copy(self, copy)
+        table_expression = maybe_parse(
+            table,
+            into=Table,
+            dialect=dialect,
+            **opts,
+        )
+        properties_expression = None
+        if properties:
+            properties_expression = Properties.from_dict(properties)
+
+        return Create(
+            this=table_expression,
+            kind="table",
+            expression=instance,
+            properties=properties_expression,
+        )
+
+    @property
+    def selects(self) -> t.List[Expression]:
+        return self.expressions
+
+    def where(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+        """
+        Append to or set the WHERE expressions.
+
+        Example:
+            >>> Select().select("x").from_("tbl").where("x = 'a' OR x < 'b'").sql()
+            "SELECT x FROM tbl WHERE x = 'a' OR x < 'b'"
+
+        Args:
+            *expressions (str | Expression): the SQL code strings to parse.
+                If an `Expression` instance is passed, it will be used as-is.
+                Multiple expressions are combined with an AND operator.
+            append (bool): if `True`, AND the new expressions to any existing expression.
+                Otherwise, this resets the expression.
+            dialect (str): the dialect used to parse the input expressions.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input expressions.
+
+        Returns:
+            Select: the modified expression.
+        """
+        return _apply_conjunction_builder(
+            *expressions,
+            instance=self,
+            arg="where",
+            append=append,
+            into=Where,
+            dialect=dialect,
+            copy=copy,
+            **opts,
+        )
+
+    def window(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+        return _apply_list_builder(
+            *expressions,
+            instance=self,
+            arg="windows",
+            append=append,
+            into=Window,
+            dialect=dialect,
+            copy=copy,
+            **opts,
+        )
+
+    def lock(self, update: bool = True, copy: bool = True) -> Select:
+        """
+        Set the locking read mode for this expression.
+
+        Examples:
+            >>> Select().select("x").from_("tbl").where("x = 'a'").lock().sql("mysql")
+            "SELECT x FROM tbl WHERE x = 'a' FOR UPDATE"
+
+            >>> Select().select("x").from_("tbl").where("x = 'a'").lock(update=False).sql("mysql")
+            "SELECT x FROM tbl WHERE x = 'a' FOR SHARE"
+
+        Args:
+            update: if `True`, the locking type will be `FOR UPDATE`, else it will be `FOR SHARE`.
+            copy: if `False`, modify this expression instance in-place.
+
+        Returns:
+            The modified expression.
+        """
+
+        inst = _maybe_copy(self, copy)
+        inst.set("lock", Lock(update=update))
+
+        return inst
 
     def sort_by(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
         """
@@ -1890,18 +2146,50 @@ class Select(Subqueryable):
             **opts,
         )
 
-    def cluster_by(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+    def having(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
         """
-        Set the CLUSTER BY expression.
+        Append to or set the HAVING expressions.
 
         Example:
-            >>> Select().from_("tbl").select("x").cluster_by("x DESC").sql()
-            'SELECT x FROM tbl CLUSTER BY x DESC'
+            >>> Select().select("x", "COUNT(y)").from_("tbl").group_by("x").having("COUNT(y) > 3").sql()
+            'SELECT x, COUNT(y) FROM tbl GROUP BY x HAVING COUNT(y) > 3'
+
+        Args:
+            *expressions (str | Expression): the SQL code strings to parse.
+                If an `Expression` instance is passed, it will be used as-is.
+                Multiple expressions are combined with an AND operator.
+            append (bool): if `True`, AND the new expressions to any existing expression.
+                Otherwise, this resets the expression.
+            dialect (str): the dialect used to parse the input expressions.
+            copy (bool): if `False`, modify this expression instance in-place.
+            opts (kwargs): other options to use to parse the input expressions.
+
+        Returns:
+            Select: the modified expression.
+        """
+        return _apply_conjunction_builder(
+            *expressions,
+            instance=self,
+            arg="having",
+            append=append,
+            into=Having,
+            dialect=dialect,
+            copy=copy,
+            **opts,
+        )
+
+    def order_by(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
+        """
+        Set the ORDER BY expression.
+
+        Example:
+            >>> Select().from_("tbl").select("x").order_by("x DESC").sql()
+            'SELECT x FROM tbl ORDER BY x DESC'
 
         Args:
             *expressions (str | Expression): the SQL code strings to parse.
                 If a `Group` instance is passed, this is used as-is.
-                If another `Expression` instance is passed, it will be wrapped in a `Cluster`.
+                If another `Expression` instance is passed, it will be wrapped in a `Order`.
             append (bool): if `True`, add to any existing expressions.
                 Otherwise, this flattens all the `Order` expression into a single expression.
             dialect (str): the dialect used to parse the input expression.
@@ -1914,136 +2202,12 @@ class Select(Subqueryable):
         return _apply_child_list_builder(
             *expressions,
             instance=self,
-            arg="cluster",
+            arg="order",
             append=append,
             copy=copy,
-            prefix="CLUSTER BY",
-            into=Cluster,
+            prefix="ORDER BY",
+            into=Order,
             dialect=dialect,
-            **opts,
-        )
-
-    def limit(self, expression, dialect=None, copy=True, **opts) -> Select:
-        """
-        Set the LIMIT expression.
-
-        Example:
-            >>> Select().from_("tbl").select("x").limit(10).sql()
-            'SELECT x FROM tbl LIMIT 10'
-
-        Args:
-            expression (str | int | Expression): the SQL code string to parse.
-                This can also be an integer.
-                If a `Limit` instance is passed, this is used as-is.
-                If another `Expression` instance is passed, it will be wrapped in a `Limit`.
-            dialect (str): the dialect used to parse the input expression.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input expressions.
-
-        Returns:
-            Select: the modified expression.
-        """
-        return _apply_builder(
-            expression=expression,
-            instance=self,
-            arg="limit",
-            into=Limit,
-            prefix="LIMIT",
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
-
-    def offset(self, expression, dialect=None, copy=True, **opts) -> Select:
-        """
-        Set the OFFSET expression.
-
-        Example:
-            >>> Select().from_("tbl").select("x").offset(10).sql()
-            'SELECT x FROM tbl OFFSET 10'
-
-        Args:
-            expression (str | int | Expression): the SQL code string to parse.
-                This can also be an integer.
-                If a `Offset` instance is passed, this is used as-is.
-                If another `Expression` instance is passed, it will be wrapped in a `Offset`.
-            dialect (str): the dialect used to parse the input expression.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input expressions.
-
-        Returns:
-            Select: the modified expression.
-        """
-        return _apply_builder(
-            expression=expression,
-            instance=self,
-            arg="offset",
-            into=Offset,
-            prefix="OFFSET",
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
-
-    def select(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
-        """
-        Append to or set the SELECT expressions.
-
-        Example:
-            >>> Select().select("x", "y").sql()
-            'SELECT x, y'
-
-        Args:
-            *expressions (str | Expression): the SQL code strings to parse.
-                If an `Expression` instance is passed, it will be used as-is.
-            append (bool): if `True`, add to any existing expressions.
-                Otherwise, this resets the expressions.
-            dialect (str): the dialect used to parse the input expressions.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input expressions.
-
-        Returns:
-            Select: the modified expression.
-        """
-        return _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="expressions",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
-
-    def lateral(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
-        """
-        Append to or set the LATERAL expressions.
-
-        Example:
-            >>> Select().select("x").lateral("OUTER explode(y) tbl2 AS z").from_("tbl").sql()
-            'SELECT x FROM tbl LATERAL VIEW OUTER EXPLODE(y) tbl2 AS z'
-
-        Args:
-            *expressions (str | Expression): the SQL code strings to parse.
-                If an `Expression` instance is passed, it will be used as-is.
-            append (bool): if `True`, add to any existing expressions.
-                Otherwise, this resets the expressions.
-            dialect (str): the dialect used to parse the input expressions.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input expressions.
-
-        Returns:
-            Select: the modified expression.
-        """
-        return _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="laterals",
-            append=append,
-            into=Lateral,
-            prefix="LATERAL VIEW",
-            dialect=dialect,
-            copy=copy,
             **opts,
         )
 
@@ -2141,170 +2305,6 @@ class Select(Subqueryable):
             copy=copy,
             **opts,
         )
-
-    def where(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
-        """
-        Append to or set the WHERE expressions.
-
-        Example:
-            >>> Select().select("x").from_("tbl").where("x = 'a' OR x < 'b'").sql()
-            "SELECT x FROM tbl WHERE x = 'a' OR x < 'b'"
-
-        Args:
-            *expressions (str | Expression): the SQL code strings to parse.
-                If an `Expression` instance is passed, it will be used as-is.
-                Multiple expressions are combined with an AND operator.
-            append (bool): if `True`, AND the new expressions to any existing expression.
-                Otherwise, this resets the expression.
-            dialect (str): the dialect used to parse the input expressions.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input expressions.
-
-        Returns:
-            Select: the modified expression.
-        """
-        return _apply_conjunction_builder(
-            *expressions,
-            instance=self,
-            arg="where",
-            append=append,
-            into=Where,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
-
-    def having(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
-        """
-        Append to or set the HAVING expressions.
-
-        Example:
-            >>> Select().select("x", "COUNT(y)").from_("tbl").group_by("x").having("COUNT(y) > 3").sql()
-            'SELECT x, COUNT(y) FROM tbl GROUP BY x HAVING COUNT(y) > 3'
-
-        Args:
-            *expressions (str | Expression): the SQL code strings to parse.
-                If an `Expression` instance is passed, it will be used as-is.
-                Multiple expressions are combined with an AND operator.
-            append (bool): if `True`, AND the new expressions to any existing expression.
-                Otherwise, this resets the expression.
-            dialect (str): the dialect used to parse the input expressions.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input expressions.
-
-        Returns:
-            Select: the modified expression.
-        """
-        return _apply_conjunction_builder(
-            *expressions,
-            instance=self,
-            arg="having",
-            append=append,
-            into=Having,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
-
-    def window(self, *expressions, append=True, dialect=None, copy=True, **opts) -> Select:
-        return _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="windows",
-            append=append,
-            into=Window,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
-
-    def distinct(self, distinct=True, copy=True) -> Select:
-        """
-        Set the OFFSET expression.
-
-        Example:
-            >>> Select().from_("tbl").select("x").distinct().sql()
-            'SELECT DISTINCT x FROM tbl'
-
-        Args:
-            distinct (bool): whether the Select should be distinct
-            copy (bool): if `False`, modify this expression instance in-place.
-
-        Returns:
-            Select: the modified expression.
-        """
-        instance = _maybe_copy(self, copy)
-        instance.set("distinct", Distinct() if distinct else None)
-        return instance
-
-    def ctas(self, table, properties=None, dialect=None, copy=True, **opts) -> Create:
-        """
-        Convert this expression to a CREATE TABLE AS statement.
-
-        Example:
-            >>> Select().select("*").from_("tbl").ctas("x").sql()
-            'CREATE TABLE x AS SELECT * FROM tbl'
-
-        Args:
-            table (str | Expression): the SQL code string to parse as the table name.
-                If another `Expression` instance is passed, it will be used as-is.
-            properties (dict): an optional mapping of table properties
-            dialect (str): the dialect used to parse the input table.
-            copy (bool): if `False`, modify this expression instance in-place.
-            opts (kwargs): other options to use to parse the input table.
-
-        Returns:
-            Create: the CREATE TABLE AS expression
-        """
-        instance = _maybe_copy(self, copy)
-        table_expression = maybe_parse(
-            table,
-            into=Table,
-            dialect=dialect,
-            **opts,
-        )
-        properties_expression = None
-        if properties:
-            properties_expression = Properties.from_dict(properties)
-
-        return Create(
-            this=table_expression,
-            kind="table",
-            expression=instance,
-            properties=properties_expression,
-        )
-
-    def lock(self, update: bool = True, copy: bool = True) -> Select:
-        """
-        Set the locking read mode for this expression.
-
-        Examples:
-            >>> Select().select("x").from_("tbl").where("x = 'a'").lock().sql("mysql")
-            "SELECT x FROM tbl WHERE x = 'a' FOR UPDATE"
-
-            >>> Select().select("x").from_("tbl").where("x = 'a'").lock(update=False).sql("mysql")
-            "SELECT x FROM tbl WHERE x = 'a' FOR SHARE"
-
-        Args:
-            update: if `True`, the locking type will be `FOR UPDATE`, else it will be `FOR SHARE`.
-            copy: if `False`, modify this expression instance in-place.
-
-        Returns:
-            The modified expression.
-        """
-
-        inst = _maybe_copy(self, copy)
-        inst.set("lock", Lock(update=update))
-
-        return inst
-
-    @property
-    def named_selects(self) -> t.List[str]:
-        return [e.output_name for e in self.expressions if e.alias_or_name]
-
-    @property
-    def selects(self) -> t.List[Expression]:
-        return self.expressions
 
 
 class Subquery(DerivedTable, Unionable):
