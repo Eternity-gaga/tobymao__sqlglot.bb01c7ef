@@ -28,7 +28,6 @@ def pushdown_projections(expression):
     """
     # Map of Scope to all columns being selected by outer queries.
     referenced_columns = defaultdict(set)
-    left_union = None
     right_union = None
     # We build the scope tree (which is traversed in DFS postorder), then iterate
     # over the result in reverse order. This should ensure that the set of selected
@@ -41,12 +40,10 @@ def pushdown_projections(expression):
             parent_selections = {SELECT_ALL}
 
         if isinstance(scope.expression, exp.Union):
-            left_union, right_union = scope.union_scopes
             referenced_columns[left_union] = parent_selections
             referenced_columns[right_union] = parent_selections
 
         if isinstance(scope.expression, exp.Select) and scope != right_union:
-            removed_indexes = _remove_unused_selections(scope, parent_selections)
             # The left union is used for column names to select and if we remove columns from the left
             # we need to also remove those same columns in the right that were at the same position
             if scope is left_union:
@@ -56,7 +53,6 @@ def pushdown_projections(expression):
             selects = defaultdict(set)
             for col in scope.columns:
                 table_name = col.table
-                col_name = col.name
                 selects[table_name].add(col_name)
 
             # Push the selected columns down to the next scope
