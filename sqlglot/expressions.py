@@ -1684,7 +1684,12 @@ class Union(Subqueryable):
 
     @property
     def selects(self):
-        return self.this.unnest().selects
+        """Returns the select expressions from both sides of the union.
+    
+        Returns:
+            list[Expression]: The combined select expressions from both sides of the union.
+        """
+        return self.this.selects + self.expression.selects
 
     @property
     def left(self):
