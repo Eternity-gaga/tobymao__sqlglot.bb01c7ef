@@ -160,11 +160,6 @@ def _expand_order_by(scope):
         return
 
     ordereds = order.expressions
-    for ordered, new_expression in zip(
-        ordereds,
-        _expand_positional_references(scope, (o.this for o in ordereds)),
-    ):
-        ordered.set("this", new_expression)
 
 
 def _expand_positional_references(scope, expressions):
