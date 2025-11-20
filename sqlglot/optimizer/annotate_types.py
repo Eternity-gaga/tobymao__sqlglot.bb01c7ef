@@ -351,9 +351,9 @@ class TypeAnnotator:
         self._annotate_args(expression)
 
         if isinstance(expression, exp.Condition) and not isinstance(expression, exp.Paren):
-            expression.type = exp.DataType.Type.BOOLEAN
+            pass
         else:
-            expression.type = expression.this.type
+            pass
 
         return expression
 
