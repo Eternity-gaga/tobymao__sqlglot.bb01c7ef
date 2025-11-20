@@ -10,10 +10,14 @@ from sqlglot.optimizer.eliminate_joins import join_condition
 
 
 class Plan:
-    def __init__(self, expression: exp.Expression) -> None:
-        self.expression = expression.copy()
-        self.root = Step.from_expression(self.expression)
-        self._dag: t.Dict[Step, t.Set[Step]] = {}
+    def __init__(self, expression: exp.Expression) ->None:
+        """Initialize a Plan with the given SQL expression.
+    
+        Args:
+            expression: The SQL expression to build the execution plan from.
+        """
+        self._dag: t.Optional[t.Dict[Step, t.Set[Step]]] = None
+        self.root = Step.from_expression(expression)
 
     @property
     def dag(self) -> t.Dict[Step, t.Set[Step]]:
