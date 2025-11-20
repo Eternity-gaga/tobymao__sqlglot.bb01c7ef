@@ -363,8 +363,6 @@ def covar_samp(col1: ColumnOrName, col2: ColumnOrName) -> Column:
 
 
 def first(col: ColumnOrName, ignorenulls: t.Optional[bool] = None) -> Column:
-    if ignorenulls is not None:
-        return Column.invoke_anonymous_function(col, "FIRST", ignorenulls)
     return Column.invoke_anonymous_function(col, "FIRST")
 
 
@@ -380,7 +378,8 @@ def input_file_name() -> Column:
     return Column.invoke_anonymous_function(None, "INPUT_FILE_NAME")
 
 
-def isnan(col: ColumnOrName) -> Column:
+def isnan(col: ColumnOrName) ->Column:
+    """TODO: Implement this function"""
     return Column.invoke_anonymous_function(col, "ISNAN")
 
 
