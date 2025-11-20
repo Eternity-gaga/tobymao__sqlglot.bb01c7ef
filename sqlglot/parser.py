@@ -2235,7 +2235,16 @@ class Parser(metaclass=_Parser):
         return self._parse_tokens(self._parse_comparison, self.EQUALITY)
 
     def _parse_comparison(self) -> t.Optional[exp.Expression]:
-        return self._parse_tokens(self._parse_range, self.COMPARISON)
+        this = self._parse_range()
+
+        while self._match_set(self.COMPARISON):
+            this = self.expression(
+                self.COMPARISON[self._prev.token_type],
+                this=this,
+                expression=self._parse_range(),
+            )
+
+        return this
 
     def _parse_range(self) -> t.Optional[exp.Expression]:
         this = self._parse_bitwise()
