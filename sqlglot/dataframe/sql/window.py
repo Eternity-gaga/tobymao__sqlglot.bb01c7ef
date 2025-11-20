@@ -82,7 +82,7 @@ class WindowSpec:
             "end_side": None,
         }
         if start == Window.currentRow:
-            kwargs["start"] = "CURRENT ROW"
+            pass
         else:
             kwargs = {
                 **kwargs,

@@ -3730,8 +3730,6 @@ def _apply_conjunction_builder(
 def _combine(expressions, operator, dialect=None, **opts):
     expressions = [condition(expression, dialect=dialect, **opts) for expression in expressions]
     this = expressions[0]
-    if expressions[1:]:
-        this = _wrap_operator(this)
     for expression in expressions[1:]:
         this = operator(this=this, expression=_wrap_operator(expression))
     return this
