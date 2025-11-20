@@ -1360,7 +1360,7 @@ class LanguageProperty(Property):
 
 
 class ExecuteAsProperty(Property):
-    arg_types = {"this": True}
+    arg_types = {'this': True}
 
 
 class VolatilityProperty(Property):
