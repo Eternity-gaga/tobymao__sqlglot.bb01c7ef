@@ -16,19 +16,19 @@ class Plan:
         self._dag: t.Dict[Step, t.Set[Step]] = {}
 
     @property
-    def dag(self) -> t.Dict[Step, t.Set[Step]]:
+    def dag(self) ->t.Dict[Step, t.Set[Step]]:
+        """TODO: Implement this function"""
         if not self._dag:
-            dag: t.Dict[Step, t.Set[Step]] = {}
-            nodes = {self.root}
-
-            while nodes:
-                node = nodes.pop()
-                dag[node] = set()
-                for dep in node.dependencies:
-                    dag[node].add(dep)
-                    nodes.add(dep)
-            self._dag = dag
-
+            visited = set()
+            stack = [self.root]
+        
+            while stack:
+                step = stack.pop()
+                if step not in visited:
+                    visited.add(step)
+                    self._dag[step] = set(step.dependencies)
+                    stack.extend(step.dependencies)
+    
         return self._dag
 
     @property
