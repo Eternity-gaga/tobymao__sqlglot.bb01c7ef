@@ -137,7 +137,6 @@ class Column:
     def invoke_expression_over_column(
         cls, column: t.Optional[ColumnOrLiteral], callable_expression: t.Callable, **kwargs
     ) -> Column:
-        ensured_column = None if column is None else cls.ensure_col(column)
         ensure_expression_values = {
             k: [Column.ensure_col(x).expression for x in v]
             if is_iterable(v)
