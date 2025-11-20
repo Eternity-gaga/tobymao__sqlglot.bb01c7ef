@@ -150,6 +150,37 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
         dialect (str): The dialect to be used for custom type mappings.
     """
 
+    def copy(self, **kwargs) -> MappingSchema:
+        return MappingSchema(
+            **{  # type: ignore
+                "schema": self.mapping.copy(),
+                "visible": self.visible.copy(),
+                "dialect": self.dialect,
+                **kwargs,
+            }
+        )
+
+    def _to_data_type(self, schema_type: str) -> exp.DataType:
+        """
+        Convert a type represented as a string to the corresponding :class:`sqlglot.exp.DataType` object.
+
+        Args:
+            schema_type: the type we want to convert.
+
+        Returns:
+            The resulting expression type.
+        """
+        if schema_type not in self._type_mapping_cache:
+            try:
+                expression = exp.maybe_parse(schema_type, into=exp.DataType, dialect=self.dialect)
+                if expression is None:
+                    raise ValueError(f"Could not parse {schema_type}")
+                self._type_mapping_cache[schema_type] = expression  # type: ignore
+            except AttributeError:
+                raise SchemaError(f"Failed to convert type {schema_type}")
+
+        return self._type_mapping_cache[schema_type]
+
     def __init__(
         self,
         schema: t.Optional[t.Dict] = None,
@@ -161,6 +192,10 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
         self._type_mapping_cache: t.Dict[str, exp.DataType] = {}
         super().__init__(self._normalize(schema or {}))
 
+    def _depth(self) -> int:
+        # The columns themselves are a mapping, but we don't want to include those
+        return super()._depth() - 1
+
     @classmethod
     def from_mapping_schema(cls, mapping_schema: MappingSchema) -> MappingSchema:
         return MappingSchema(
@@ -169,15 +204,34 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
             dialect=mapping_schema.dialect,
         )
 
-    def copy(self, **kwargs) -> MappingSchema:
-        return MappingSchema(
-            **{  # type: ignore
-                "schema": self.mapping.copy(),
-                "visible": self.visible.copy(),
-                "dialect": self.dialect,
-                **kwargs,
-            }
-        )
+    def column_names(self, table: exp.Table | str, only_visible: bool = False) -> t.List[str]:
+        table_ = self._ensure_table(table)
+        schema = self.find(table_)
+
+        if schema is None:
+            return []
+
+        if not only_visible or not self.visible:
+            return list(schema)
+
+        visible = self._nested_get(self.table_parts(table_), self.visible)
+        return [col for col in schema if col in visible]  # type: ignore
+
+    def get_column_type(self, table: exp.Table | str, column: exp.Column | str) -> exp.DataType:
+        column_name = column if isinstance(column, str) else column.name
+        table_ = exp.to_table(table)
+        if table_:
+            table_schema = self.find(table_, raise_on_missing=False)
+            if table_schema:
+                column_type = table_schema.get(column_name)
+
+                if isinstance(column_type, exp.DataType):
+                    return column_type
+                elif isinstance(column_type, str):
+                    return self._to_data_type(column_type.upper())
+                raise SchemaError(f"Unknown column type '{column_type}'")
+            return exp.DataType(this=exp.DataType.Type.UNKNOWN)
+        raise SchemaError(f"Could not convert table '{table}'")
 
     def _normalize(self, schema: t.Dict) -> t.Dict:
         """
@@ -243,10 +297,6 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
             return identifier.name
         return identifier.name.lower()
 
-    def _depth(self) -> int:
-        # The columns themselves are a mapping, but we don't want to include those
-        return super()._depth() - 1
-
     def _ensure_table(self, table: exp.Table | str) -> exp.Table:
         table_ = exp.to_table(table)
 
@@ -254,56 +304,6 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
             raise SchemaError(f"Not a valid table '{table}'")
 
         return table_
-
-    def column_names(self, table: exp.Table | str, only_visible: bool = False) -> t.List[str]:
-        table_ = self._ensure_table(table)
-        schema = self.find(table_)
-
-        if schema is None:
-            return []
-
-        if not only_visible or not self.visible:
-            return list(schema)
-
-        visible = self._nested_get(self.table_parts(table_), self.visible)
-        return [col for col in schema if col in visible]  # type: ignore
-
-    def get_column_type(self, table: exp.Table | str, column: exp.Column | str) -> exp.DataType:
-        column_name = column if isinstance(column, str) else column.name
-        table_ = exp.to_table(table)
-        if table_:
-            table_schema = self.find(table_, raise_on_missing=False)
-            if table_schema:
-                column_type = table_schema.get(column_name)
-
-                if isinstance(column_type, exp.DataType):
-                    return column_type
-                elif isinstance(column_type, str):
-                    return self._to_data_type(column_type.upper())
-                raise SchemaError(f"Unknown column type '{column_type}'")
-            return exp.DataType(this=exp.DataType.Type.UNKNOWN)
-        raise SchemaError(f"Could not convert table '{table}'")
-
-    def _to_data_type(self, schema_type: str) -> exp.DataType:
-        """
-        Convert a type represented as a string to the corresponding :class:`sqlglot.exp.DataType` object.
-
-        Args:
-            schema_type: the type we want to convert.
-
-        Returns:
-            The resulting expression type.
-        """
-        if schema_type not in self._type_mapping_cache:
-            try:
-                expression = exp.maybe_parse(schema_type, into=exp.DataType, dialect=self.dialect)
-                if expression is None:
-                    raise ValueError(f"Could not parse {schema_type}")
-                self._type_mapping_cache[schema_type] = expression  # type: ignore
-            except AttributeError:
-                raise SchemaError(f"Failed to convert type {schema_type}")
-
-        return self._type_mapping_cache[schema_type]
 
 
 def ensure_schema(schema: t.Any) -> Schema:
