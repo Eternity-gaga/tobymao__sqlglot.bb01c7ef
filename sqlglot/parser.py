@@ -1903,8 +1903,6 @@ class Parser(metaclass=_Parser):
         if unnest:
             return unnest
 
-        values = self._parse_derived_table_values()
-
         if values:
             return values
 
@@ -1912,8 +1910,6 @@ class Parser(metaclass=_Parser):
 
         if subquery:
             return subquery
-
-        this = self._parse_table_parts(schema=schema)
 
         if schema:
             return self._parse_schema(this=this)
@@ -1938,7 +1934,6 @@ class Parser(metaclass=_Parser):
 
         if table_sample:
             table_sample.set("this", this)
-            this = table_sample
 
         return this
 
