@@ -310,6 +310,11 @@ class TSQL(Dialect):
             TokenType.END: lambda self: self._parse_command(),
         }
 
+        def _parse_table_parts(self, schema: bool = False) -> exp.Expression:
+            table = super()._parse_table_parts(schema=schema)
+            table.set("system_time", self._parse_system_time())
+            return table
+
         def _parse_system_time(self) -> t.Optional[exp.Expression]:
             if not self._match_text_seq("FOR", "SYSTEM_TIME"):
                 return None
@@ -342,16 +347,20 @@ class TSQL(Dialect):
 
             return system_time
 
-        def _parse_table_parts(self, schema: bool = False) -> exp.Expression:
-            table = super()._parse_table_parts(schema=schema)
-            table.set("system_time", self._parse_system_time())
-            return table
+        def _parse_user_defined_function(
+            self, kind: t.Optional[TokenType] = None
+        ) -> t.Optional[exp.Expression]:
+            this = super()._parse_user_defined_function(kind=kind)
 
-        def _parse_returns(self) -> exp.Expression:
-            table = self._parse_id_var(any_token=False, tokens=self.RETURNS_TABLE_TOKENS)
-            returns = super()._parse_returns()
-            returns.set("table", table)
-            return returns
+            if (
+                kind == TokenType.FUNCTION
+                or isinstance(this, exp.UserDefinedFunction)
+                or self._match(TokenType.ALIAS, advance=False)
+            ):
+                return this
+
+            expressions = self._parse_csv(self._parse_udf_kwarg)
+            return self.expression(exp.UserDefinedFunction, this=this, expressions=expressions)
 
         def _parse_convert(self, strict: bool) -> t.Optional[exp.Expression]:
             to = self._parse_types()
@@ -396,20 +405,11 @@ class TSQL(Dialect):
             # Entails a simple cast without any format requirement
             return self.expression(exp.Cast if strict else exp.TryCast, this=this, to=to)
 
-        def _parse_user_defined_function(
-            self, kind: t.Optional[TokenType] = None
-        ) -> t.Optional[exp.Expression]:
-            this = super()._parse_user_defined_function(kind=kind)
-
-            if (
-                kind == TokenType.FUNCTION
-                or isinstance(this, exp.UserDefinedFunction)
-                or self._match(TokenType.ALIAS, advance=False)
-            ):
-                return this
-
-            expressions = self._parse_csv(self._parse_udf_kwarg)
-            return self.expression(exp.UserDefinedFunction, this=this, expressions=expressions)
+        def _parse_returns(self) -> exp.Expression:
+            table = self._parse_id_var(any_token=False, tokens=self.RETURNS_TABLE_TOKENS)
+            returns = super()._parse_returns()
+            returns.set("table", table)
+            return returns
 
     class Generator(generator.Generator):
         LOCKING_READS_SUPPORTED = True
