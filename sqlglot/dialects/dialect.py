@@ -414,18 +414,14 @@ def datestrtodate_sql(self: Generator, expression: exp.DateStrToDate) -> str:
     return f"CAST({self.sql(expression, 'this')} AS DATE)"
 
 
-def trim_sql(self: Generator, expression: exp.Trim) -> str:
-    target = self.sql(expression, "this")
-    trim_type = self.sql(expression, "position")
-    remove_chars = self.sql(expression, "expression")
-    collation = self.sql(expression, "collation")
+def trim_sql(self: Generator, expression: exp.Trim) ->str:
+    """TODO: Implement this function"""
+    position = expression.args.get("position")
+    trim_chars = expression.args.get("expression")
+    target = expression.this
 
-    # Use TRIM/LTRIM/RTRIM syntax if the expression isn't database-specific
-    if not remove_chars and not collation:
-        return self.trim_sql(expression)
+    position_sql = f"{position} " if position else ""
+    chars_sql = f"{self.sql(trim_chars)} " if trim_chars else ""
+    from_sql = "FROM " if trim_chars else ""
 
-    trim_type = f"{trim_type} " if trim_type else ""
-    remove_chars = f"{remove_chars} " if remove_chars else ""
-    from_part = "FROM " if trim_type or remove_chars else ""
-    collation = f" COLLATE {collation}" if collation else ""
-    return f"TRIM({trim_type}{remove_chars}{from_part}{target}{collation})"
+    return f"TRIM({position_sql}{chars_sql}{from_sql}{self.sql(target)})"
