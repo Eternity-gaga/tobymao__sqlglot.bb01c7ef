@@ -85,14 +85,20 @@ class Expression(metaclass=_Expression):
     __slots__ = ("args", "parent", "arg_key", "comments", "_type")
 
     def __init__(self, **args: t.Any):
-        self.args: t.Dict[str, t.Any] = args
-        self.parent: t.Optional[Expression] = None
-        self.arg_key: t.Optional[str] = None
-        self.comments: t.Optional[t.List[str]] = None
-        self._type: t.Optional[DataType] = None
+        """Initializes the Expression with given arguments and sets up parent/child relationships.
+    
+        Args:
+            **args: Keyword arguments that will be stored in the expression's args dictionary.
+                These represent the child nodes/arguments of this expression.
+        """
+        self.args = {}
+        self.parent = None
+        self.arg_key = None
+        self.comments = []
+        self._type = None
 
-        for arg_key, value in self.args.items():
-            self._set_parent(arg_key, value)
+        for k, v in args.items():
+            self.set(k, v)
 
     def __eq__(self, other) -> bool:
         return type(self) is type(other) and _norm_args(self) == _norm_args(other)
