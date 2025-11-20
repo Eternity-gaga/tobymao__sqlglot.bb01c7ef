@@ -206,14 +206,14 @@ class PythonExecutor:
                 break
 
         if projections:
-            return self.context({step.name: sink})
-        else:
             return self.context(
                 {
                     name: Table(table.columns, sink.rows, table.column_range)
                     for name, table in source_context.tables.items()
                 }
             )
+        else:
+            return self.context({step.name: sink})
 
     def nested_loop_join(self, _join, source_context, join_context):
         table = Table(source_context.columns + join_context.columns)
