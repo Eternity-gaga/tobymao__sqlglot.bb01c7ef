@@ -2765,11 +2765,19 @@ class Neg(Unary):
 
 # Special Functions
 class Alias(Expression):
-    arg_types = {"this": True, "alias": False}
+    arg_types = {'this': True, 'alias': False}
 
     @property
     def output_name(self):
-        return self.alias
+        """Returns the alias name if it exists, otherwise returns an empty string.
+        
+        Example:
+            >>> alias_('x', 'y').output_name
+            'y'
+            >>> alias_('x', None).output_name
+            ''
+        """
+        return self.text('alias')
 
 
 class Aliases(Expression):
