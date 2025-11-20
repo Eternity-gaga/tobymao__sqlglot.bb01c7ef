@@ -815,8 +815,10 @@ class Generator:
     def journalproperty_sql(self, expression: exp.JournalProperty) -> str:
         no = "NO " if expression.args.get("no") else ""
         dual = "DUAL " if expression.args.get("dual") else ""
-        before = "BEFORE " if expression.args.get("before") else ""
-        return f"{no}{dual}{before}JOURNAL"
+        local = ""
+        if expression.args.get("local") is not None:
+            local = "LOCAL " if expression.args.get("local") else "NOT LOCAL "
+        return f"{no}{dual}{local}JOURNAL"
 
     def freespaceproperty_sql(self, expression: exp.FreespaceProperty) -> str:
         freespace = self.sql(expression, "this")
