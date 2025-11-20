@@ -300,11 +300,10 @@ class DataFrame:
         for expression_type, select_expression in select_expressions:
             select_expression = select_expression.transform(replace_id_value, replacement_mapping)
             if optimize:
-                select_expression = optimize_func(select_expression)
+                pass
             select_expression = df._replace_cte_names_with_hashes(select_expression)
             expression: t.Union[exp.Select, exp.Cache, exp.Drop]
             if expression_type == exp.Cache:
-                cache_table_name = df._create_hash_from_expression(select_expression)
                 cache_table = exp.to_table(cache_table_name)
                 original_alias_name = select_expression.args["cte_alias_name"]
 
@@ -318,7 +317,6 @@ class DataFrame:
                         for expression in select_expression.expressions
                     },
                 )
-                cache_storage_level = select_expression.args["cache_storage_level"]
                 options = [
                     exp.Literal.string("storageLevel"),
                     exp.Literal.string(cache_storage_level),
@@ -333,7 +331,6 @@ class DataFrame:
                 expression.set("expression", select_expression)
             elif expression_type == exp.Insert:
                 expression = df.output_expression_container.copy()
-                select_without_ctes = select_expression.copy()
                 select_without_ctes.set("with", None)
                 expression.set("expression", select_without_ctes)
                 if select_expression.ctes:
