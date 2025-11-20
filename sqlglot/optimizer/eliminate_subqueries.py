@@ -182,8 +182,6 @@ def _new_cte(scope, existing_ctes, taken):
     elif taken.get(name):
         name = find_new_name(taken=taken, base=name)
 
-    taken[name] = scope
-
     if not duplicate_cte_alias:
         existing_ctes[scope.expression] = name
         cte = exp.CTE(
