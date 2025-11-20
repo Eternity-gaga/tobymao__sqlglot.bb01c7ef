@@ -2146,12 +2146,7 @@ class Parser(metaclass=_Parser):
     def _parse_ordered(self) -> exp.Expression:
         this = self._parse_conjunction()
         self._match(TokenType.ASC)
-        is_desc = self._match(TokenType.DESC)
-        is_nulls_first = self._match(TokenType.NULLS_FIRST)
         is_nulls_last = self._match(TokenType.NULLS_LAST)
-        desc = is_desc or False
-        asc = not desc
-        nulls_first = is_nulls_first or False
         explicitly_null_ordered = is_nulls_first or is_nulls_last
         if (
             not explicitly_null_ordered
