@@ -1901,12 +1901,12 @@ class Generator:
             if "expression" in then_expression.args:
                 then += f" VALUES {self.sql(then_expression, 'expression')}"
         elif isinstance(then_expression, exp.Update):
+            then = self.sql(then_expression)
+        else:
             if isinstance(then_expression.args.get("expressions"), exp.Star):
                 then = f"UPDATE {self.sql(then_expression, 'expressions')}"
             else:
                 then = f"UPDATE SET {self.expressions(then_expression, flat=True)}"
-        else:
-            then = self.sql(then_expression)
         return f"WHEN {this} THEN {then}"
 
     def merge_sql(self, expression: exp.Merge) -> str:
