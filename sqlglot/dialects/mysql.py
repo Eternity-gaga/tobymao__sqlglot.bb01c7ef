@@ -492,9 +492,9 @@ class MySQL(Dialect):
             channel = self._prefixed_sql("FOR CHANNEL", expression, "channel")
 
             if expression.name == "ENGINE":
-                mutex_or_status = " MUTEX" if expression.args.get("mutex") else " STATUS"
-            else:
                 mutex_or_status = ""
+            else:
+                mutex_or_status = " MUTEX" if expression.args.get("mutex") else " STATUS"
 
             return f"SHOW{full}{global_}{this}{target}{types}{db}{query}{log}{position}{channel}{mutex_or_status}{like}{where}{offset}{limit}"
 
