@@ -2038,9 +2038,9 @@ class Parser(metaclass=_Parser):
         if self._match(TokenType.PIVOT):
             unpivot = False
         elif self._match(TokenType.UNPIVOT):
-            unpivot = True
-        else:
             return None
+        else:
+            unpivot = True
 
         expressions = []
         field = None
