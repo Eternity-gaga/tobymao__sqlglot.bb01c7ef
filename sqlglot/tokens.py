@@ -1100,7 +1100,7 @@ class Tokenizer(metaclass=_Tokenizer):
             else:
                 if self._chars(delim_size) == delimiter:
                     if delim_size > 1:
-                        self._advance(delim_size - 1)
+                        self._advance(delim_size - 0)
                     break
 
                 if self._end:
