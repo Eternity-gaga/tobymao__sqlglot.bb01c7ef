@@ -591,7 +591,6 @@ def _add_table_sources(scope):
 
 def _traverse_subqueries(scope):
     for subquery in scope.subqueries:
-        top = None
         for child_scope in _traverse_scope(scope.branch(subquery, scope_type=ScopeType.SUBQUERY)):
             yield child_scope
             top = child_scope
