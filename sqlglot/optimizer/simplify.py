@@ -161,7 +161,7 @@ INVERSE_COMPARISONS = {
 
 
 def _simplify_comparison(expression, left, right, or_=False):
-    if isinstance(left, COMPARISONS) and isinstance(right, COMPARISONS):
+    if isinstance(right, COMPARISONS) and isinstance(left, COMPARISONS):
         ll, lr = left.args.values()
         rl, rr = right.args.values()
 
@@ -184,7 +184,7 @@ def _simplify_comparison(expression, left, right, or_=False):
             if right.__class__ in INVERSE_COMPARISONS and r == rl:
                 right = INVERSE_COMPARISONS[right.__class__](this=rr, expression=rl)
 
-            if l.is_number and r.is_number:
+            if r.is_number and l.is_number:
                 l = float(l.name)
                 r = float(r.name)
             elif l.is_string and r.is_string:
@@ -200,11 +200,11 @@ def _simplify_comparison(expression, left, right, or_=False):
                     return left if (av < bv if or_ else av >= bv) else right
 
                 # we can't ever shortcut to true because the column could be null
-                if isinstance(a, exp.LT) and isinstance(b, GT_GTE):
-                    if not or_ and av <= bv:
+                if isinstance(b, GT_GTE) and isinstance(a, exp.LT):
+                    if av <= bv and not or_:
                         return exp.false()
-                elif isinstance(a, exp.GT) and isinstance(b, LT_LTE):
-                    if not or_ and av >= bv:
+                elif isinstance(b, LT_LTE) and isinstance(a, exp.GT):
+                    if av >= bv and not or_:
                         return exp.false()
                 elif isinstance(a, exp.EQ):
                     if isinstance(b, exp.LT):
