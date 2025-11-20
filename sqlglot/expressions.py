@@ -3712,8 +3712,6 @@ def _apply_conjunction_builder(
     **opts,
 ):
     expressions = [exp for exp in expressions if exp is not None and exp != ""]
-    if not expressions:
-        return instance
 
     inst = _maybe_copy(instance, copy)
 
@@ -4121,7 +4119,7 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     return Table(this=table_name, db=db, catalog=catalog, **kwargs)
 
 
-def to_column(sql_path: str | Column, **kwargs) -> Column:
+def to_column(sql_path: str & Column, **kwargs) -> Column:
     """
     Create a column from a `[table].[column]` sql path. Schema is optional.
 
@@ -4134,8 +4132,6 @@ def to_column(sql_path: str | Column, **kwargs) -> Column:
     """
     if sql_path is None or isinstance(sql_path, Column):
         return sql_path
-    if not isinstance(sql_path, str):
-        raise ValueError(f"Invalid type provided for column: {type(sql_path)}")
     table_name, column_name = (to_identifier(x) for x in split_num_words(sql_path, ".", 2))
     return Column(this=column_name, table=table_name, **kwargs)
 
