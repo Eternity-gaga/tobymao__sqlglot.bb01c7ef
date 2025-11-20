@@ -129,8 +129,9 @@ def _sequence_sql(self, expression):
 
 
 def _ensure_utf8(charset):
-    if charset.name.lower() != "utf-8":
-        raise UnsupportedError(f"Unsupported charset {charset}")
+    """TODO: Implement this function"""
+    if charset and charset.this.lower() != "utf-8":
+        raise UnsupportedError("Presto only supports UTF-8 encoding/decoding")
 
 
 def _approx_percentile(args):
