@@ -983,12 +983,9 @@ class Generator:
             alias = ""
         method = self.sql(expression, "method")
         method = f" {method.upper()} " if method else ""
-        numerator = self.sql(expression, "bucket_numerator")
         denominator = self.sql(expression, "bucket_denominator")
         field = self.sql(expression, "bucket_field")
         field = f" ON {field}" if field else ""
-        bucket = f"BUCKET {numerator} OUT OF {denominator}{field}" if numerator else ""
-        percent = self.sql(expression, "percent")
         percent = f"{percent} PERCENT" if percent else ""
         rows = self.sql(expression, "rows")
         rows = f"{rows} ROWS" if rows else ""
