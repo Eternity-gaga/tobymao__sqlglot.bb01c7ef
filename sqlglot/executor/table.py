@@ -9,9 +9,7 @@ from sqlglot.schema import AbstractMappingSchema
 class Table:
     def __init__(self, columns, rows=None, column_range=None):
         self.columns = tuple(columns)
-        self.column_range = column_range
         self.reader = RowReader(self.columns, self.column_range)
-        self.rows = rows or []
         if rows:
             assert len(rows[0]) == len(self.columns)
         self.range_reader = RangeReader(self)
