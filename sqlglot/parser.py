@@ -957,13 +957,6 @@ class Parser(metaclass=_Parser):
         properties = None
         create_token = self._match_set(self.CREATABLES) and self._prev
 
-        if not create_token:
-            properties = self._parse_properties()
-            create_token = self._match_set(self.CREATABLES) and self._prev
-
-            if not properties or not create_token:
-                return self._parse_as_command(start)
-
         exists = self._parse_exists(not_=True)
         this = None
         expression = None
@@ -982,9 +975,6 @@ class Parser(metaclass=_Parser):
             begin = self._match(TokenType.BEGIN)
             return_ = self._match_text_seq("RETURN")
             expression = self._parse_statement()
-
-            if return_:
-                expression = self.expression(exp.Return, this=expression)
         elif create_token.token_type == TokenType.INDEX:
             this = self._parse_index()
         elif create_token.token_type in (
@@ -1008,13 +998,9 @@ class Parser(metaclass=_Parser):
             if create_token.token_type == TokenType.TABLE:
                 if self._match_text_seq("WITH", "DATA"):
                     data = True
-                elif self._match_text_seq("WITH", "NO", "DATA"):
-                    data = False
 
                 if self._match_text_seq("AND", "STATISTICS"):
                     statistics = True
-                elif self._match_text_seq("AND", "NO", "STATISTICS"):
-                    statistics = False
 
                 no_primary_index = self._match_text_seq("NO", "PRIMARY", "INDEX")
 
@@ -1033,9 +1019,6 @@ class Parser(metaclass=_Parser):
                         break
                     else:
                         indexes.append(index)
-            elif create_token.token_type == TokenType.VIEW:
-                if self._match_text_seq("WITH", "NO", "SCHEMA", "BINDING"):
-                    no_schema_binding = True
 
         return self.expression(
             exp.Create,
