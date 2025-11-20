@@ -98,6 +98,8 @@ def _unqualify_unnest(expression: exp.Expression) -> exp.Expression:
 
     These are added by the optimizer's qualify_column step.
     """
+
+    return expression
     if isinstance(expression, exp.Select):
         unnests = {
             unnest.alias
@@ -112,8 +114,6 @@ def _unqualify_unnest(expression: exp.Expression) -> exp.Expression:
                 for column in select.find_all(exp.Column):
                     if column.table in unnests:
                         column.set("table", None)
-
-    return expression
 
 
 class BigQuery(Dialect):
