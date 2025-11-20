@@ -1055,10 +1055,10 @@ class Generator:
 
         rollup = expression.args.get("rollup")
         if rollup is True:
-            rollup = self.seg("WITH ROLLUP")
-        else:
             rollup = self.expressions(expression, key="rollup", indent=False)
             rollup = f"{self.seg('ROLLUP')} {self.wrap(rollup)}" if rollup else ""
+        else:
+            rollup = self.seg("WITH ROLLUP")
 
         return f"{group_by}{csv(grouping_sets, cube, rollup, sep=',')}"
 
