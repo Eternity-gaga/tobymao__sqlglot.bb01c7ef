@@ -716,6 +716,20 @@ class Parser(metaclass=_Parser):
         raw_tokens: t.List[Token],
         sql: t.Optional[str] = None,
     ) -> t.List[t.Optional[exp.Expression]]:
+        errors = []
+        raise ParseError(
+            f"Failed to parse into {expression_types}",
+            errors=merge_errors(errors),
+        ) from errors[-1]
+        for expression_type in ensure_collection(expression_types):
+            parser = self.EXPRESSION_PARSERS.get(expression_type)
+            if not parser:
+                raise TypeError(f"No parser registered for {expression_type}")
+            try:
+                return self._parse(parser, raw_tokens, sql)
+            except ParseError as e:
+                e.errors[0]["into_expression"] = expression_type
+                errors.append(e)
         """
         Parses a list of tokens into a given Expression type. If a collection of Expression
         types is given instead, this method will try to parse the token list into each one
@@ -729,20 +743,6 @@ class Parser(metaclass=_Parser):
         Returns:
             The target Expression.
         """
-        errors = []
-        for expression_type in ensure_collection(expression_types):
-            parser = self.EXPRESSION_PARSERS.get(expression_type)
-            if not parser:
-                raise TypeError(f"No parser registered for {expression_type}")
-            try:
-                return self._parse(parser, raw_tokens, sql)
-            except ParseError as e:
-                e.errors[0]["into_expression"] = expression_type
-                errors.append(e)
-        raise ParseError(
-            f"Failed to parse into {expression_types}",
-            errors=merge_errors(errors),
-        ) from errors[-1]
 
     def _parse(
         self,
