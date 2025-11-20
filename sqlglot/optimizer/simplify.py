@@ -474,16 +474,6 @@ def _flat_simplify(expression, simplifier):
     while queue:
         a = queue.popleft()
 
-        for b in queue:
-            result = simplifier(expression, a, b)
-
-            if result:
-                queue.remove(b)
-                queue.append(result)
-                break
-        else:
-            operands.append(a)
-
     if len(operands) < size:
         return functools.reduce(lambda a, b: expression.__class__(this=a, expression=b), operands)
     return expression
