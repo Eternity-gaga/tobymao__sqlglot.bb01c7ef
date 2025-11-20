@@ -237,39 +237,10 @@ class Generator:
         self._max_text_width = max_text_width
         self._comments = comments
 
-    def generate(self, expression: t.Optional[exp.Expression]) -> str:
-        """
-        Generates a SQL string by interpreting the given syntax tree.
-
-        Args
-            expression: the syntax tree.
-
-        Returns
-            the SQL string.
-        """
-        self.unsupported_messages = []
-        sql = self.sql(expression).strip()
-
-        if self.unsupported_level == ErrorLevel.IGNORE:
-            return sql
-
-        if self.unsupported_level == ErrorLevel.WARN:
-            for msg in self.unsupported_messages:
-                logger.warning(msg)
-        elif self.unsupported_level == ErrorLevel.RAISE and self.unsupported_messages:
-            raise UnsupportedError(concat_messages(self.unsupported_messages, self.max_unsupported))
-
-        if self.pretty:
-            sql = sql.replace(self.SENTINEL_LINE_BREAK, "\n")
-        return sql
-
     def unsupported(self, message: str) -> None:
         if self.unsupported_level == ErrorLevel.IMMEDIATE:
             raise UnsupportedError(message)
         self.unsupported_messages.append(message)
-
-    def sep(self, sep: str = " ") -> str:
-        return f"{sep.strip()}\n" if self.pretty else sep
 
     def seg(self, sql: str, sep: str = " ") -> str:
         return f"{self.sep(sep)}{sql}"
@@ -321,64 +292,6 @@ class Generator:
         if self.normalize_functions == "lower":
             return name.lower()
         return name
-
-    def indent(
-        self,
-        sql: str,
-        level: int = 0,
-        pad: t.Optional[int] = None,
-        skip_first: bool = False,
-        skip_last: bool = False,
-    ) -> str:
-        if not self.pretty:
-            return sql
-
-        pad = self.pad if pad is None else pad
-        lines = sql.split("\n")
-
-        return "\n".join(
-            line
-            if (skip_first and i == 0) or (skip_last and i == len(lines) - 1)
-            else f"{' ' * (level * self._indent + pad)}{line}"
-            for i, line in enumerate(lines)
-        )
-
-    def sql(
-        self,
-        expression: t.Optional[str | exp.Expression],
-        key: t.Optional[str] = None,
-        comment: bool = True,
-    ) -> str:
-        if not expression:
-            return ""
-
-        if isinstance(expression, str):
-            return expression
-
-        if key:
-            return self.sql(expression.args.get(key))
-
-        transform = self.TRANSFORMS.get(expression.__class__)
-
-        if callable(transform):
-            sql = transform(self, expression)
-        elif transform:
-            sql = transform
-        elif isinstance(expression, exp.Expression):
-            exp_handler_name = f"{expression.key}_sql"
-
-            if hasattr(self, exp_handler_name):
-                sql = getattr(self, exp_handler_name)(expression)
-            elif isinstance(expression, exp.Func):
-                sql = self.function_fallback_sql(expression)
-            elif isinstance(expression, exp.Property):
-                sql = self.property_sql(expression)
-            else:
-                raise ValueError(f"Unsupported expression type {expression.__class__.__name__}")
-        else:
-            raise ValueError(f"Expected an Expression. Received {type(expression)}: {expression}")
-
-        return self.maybe_comment(sql, expression) if self._comments and comment else sql
 
     def uncache_sql(self, expression: exp.Uncache) -> str:
         table = self.sql(expression, "this")
@@ -450,22 +363,6 @@ class Generator:
         default = self.sql(expression, "this")
         return f"DEFAULT {default}"
 
-    def generatedasidentitycolumnconstraint_sql(
-        self, expression: exp.GeneratedAsIdentityColumnConstraint
-    ) -> str:
-        this = ""
-        if expression.this is not None:
-            this = " ALWAYS " if expression.this else " BY DEFAULT "
-        start = expression.args.get("start")
-        start = f"START WITH {start}" if start else ""
-        increment = expression.args.get("increment")
-        increment = f"INCREMENT BY {increment}" if increment else ""
-        sequence_opts = ""
-        if start or increment:
-            sequence_opts = f"{start} {increment}"
-            sequence_opts = f" ({sequence_opts.strip()})"
-        return f"GENERATED{this}AS IDENTITY{sequence_opts}"
-
     def notnullcolumnconstraint_sql(self, expression: exp.NotNullColumnConstraint) -> str:
         return f"{'' if expression.args.get('allow_null') else 'NOT '}NULL"
 
@@ -478,143 +375,8 @@ class Generator:
     def uniquecolumnconstraint_sql(self, _) -> str:
         return "UNIQUE"
 
-    def create_sql(self, expression: exp.Create) -> str:
-        kind = self.sql(expression, "kind").upper()
-        properties = expression.args.get("properties")
-        properties_exp = expression.copy()
-        properties_locs = self.locate_properties(properties) if properties else {}
-        if properties_locs.get(exp.Properties.Location.POST_SCHEMA_ROOT) or properties_locs.get(
-            exp.Properties.Location.POST_SCHEMA_WITH
-        ):
-            properties_exp.set(
-                "properties",
-                exp.Properties(
-                    expressions=[
-                        *properties_locs[exp.Properties.Location.POST_SCHEMA_ROOT],
-                        *properties_locs[exp.Properties.Location.POST_SCHEMA_WITH],
-                    ]
-                ),
-            )
-        if kind == "TABLE" and properties_locs.get(exp.Properties.Location.PRE_SCHEMA):
-            this_name = self.sql(expression.this, "this")
-            this_properties = self.properties(
-                exp.Properties(expressions=properties_locs[exp.Properties.Location.PRE_SCHEMA]),
-                wrapped=False,
-            )
-            this_schema = f"({self.expressions(expression.this)})"
-            this = f"{this_name}, {this_properties} {this_schema}"
-            properties_sql = ""
-        else:
-            this = self.sql(expression, "this")
-            properties_sql = self.sql(properties_exp, "properties")
-        begin = " BEGIN" if expression.args.get("begin") else ""
-        expression_sql = self.sql(expression, "expression")
-        if expression_sql:
-            expression_sql = f"{begin}{self.sep()}{expression_sql}"
-
-            if self.CREATE_FUNCTION_AS or kind != "FUNCTION":
-                expression_sql = f" AS{expression_sql}"
-
-        temporary = " TEMPORARY" if expression.args.get("temporary") else ""
-        transient = (
-            " TRANSIENT" if self.CREATE_TRANSIENT and expression.args.get("transient") else ""
-        )
-        external = " EXTERNAL" if expression.args.get("external") else ""
-        replace = " OR REPLACE" if expression.args.get("replace") else ""
-        exists_sql = " IF NOT EXISTS" if expression.args.get("exists") else ""
-        unique = " UNIQUE" if expression.args.get("unique") else ""
-        materialized = " MATERIALIZED" if expression.args.get("materialized") else ""
-        set_ = " SET" if expression.args.get("set") else ""
-        multiset = " MULTISET" if expression.args.get("multiset") else ""
-        global_temporary = " GLOBAL TEMPORARY" if expression.args.get("global_temporary") else ""
-        volatile = " VOLATILE" if expression.args.get("volatile") else ""
-        data = expression.args.get("data")
-        if data is None:
-            data = ""
-        elif data:
-            data = " WITH DATA"
-        else:
-            data = " WITH NO DATA"
-        statistics = expression.args.get("statistics")
-        if statistics is None:
-            statistics = ""
-        elif statistics:
-            statistics = " AND STATISTICS"
-        else:
-            statistics = " AND NO STATISTICS"
-        no_primary_index = " NO PRIMARY INDEX" if expression.args.get("no_primary_index") else ""
-
-        indexes = expression.args.get("indexes")
-        index_sql = ""
-        if indexes:
-            indexes_sql = []
-            for index in indexes:
-                ind_unique = " UNIQUE" if index.args.get("unique") else ""
-                ind_primary = " PRIMARY" if index.args.get("primary") else ""
-                ind_amp = " AMP" if index.args.get("amp") else ""
-                ind_name = f" {index.name}" if index.name else ""
-                ind_columns = (
-                    f' ({self.expressions(index, key="columns", flat=True)})'
-                    if index.args.get("columns")
-                    else ""
-                )
-                if index.args.get("primary") and properties_locs.get(
-                    exp.Properties.Location.POST_INDEX
-                ):
-                    postindex_props_sql = self.properties(
-                        exp.Properties(
-                            expressions=properties_locs[exp.Properties.Location.POST_INDEX]
-                        ),
-                        wrapped=False,
-                    )
-                    ind_columns = f"{ind_columns} {postindex_props_sql}"
-
-                indexes_sql.append(
-                    f"{ind_unique}{ind_primary}{ind_amp} INDEX{ind_name}{ind_columns}"
-                )
-            index_sql = "".join(indexes_sql)
-
-        postcreate_props_sql = ""
-        if properties_locs.get(exp.Properties.Location.POST_CREATE):
-            postcreate_props_sql = self.properties(
-                exp.Properties(expressions=properties_locs[exp.Properties.Location.POST_CREATE]),
-                sep=" ",
-                prefix=" ",
-                wrapped=False,
-            )
-
-        modifiers = "".join(
-            (
-                replace,
-                temporary,
-                transient,
-                external,
-                unique,
-                materialized,
-                set_,
-                multiset,
-                global_temporary,
-                volatile,
-                postcreate_props_sql,
-            )
-        )
-        no_schema_binding = (
-            " WITH NO SCHEMA BINDING" if expression.args.get("no_schema_binding") else ""
-        )
-
-        post_expression_modifiers = "".join((data, statistics, no_primary_index))
-
-        expression_sql = f"CREATE{modifiers} {kind}{exists_sql} {this}{properties_sql}{expression_sql}{post_expression_modifiers}{index_sql}{no_schema_binding}"
-        return self.prepend_ctes(expression, expression_sql)
-
     def describe_sql(self, expression: exp.Describe) -> str:
         return f"DESCRIBE {self.sql(expression, 'this')}"
-
-    def prepend_ctes(self, expression: exp.Expression, sql: str) -> str:
-        with_ = self.sql(expression, "with")
-        if with_:
-            sql = f"{with_}{self.sep()}{sql}"
-        return sql
 
     def with_sql(self, expression: exp.With) -> str:
         sql = self.expressions(expression, flat=True)
@@ -656,12 +418,6 @@ class Generator:
                 nested = f"({interior})"
 
         return f"{type_sql}{nested}{values}"
-
-    def directory_sql(self, expression: exp.Directory) -> str:
-        local = "LOCAL " if expression.args.get("local") else ""
-        row_format = self.sql(expression, "row_format")
-        row_format = f" {row_format}" if row_format else ""
-        return f"{local}DIRECTORY {self.sql(expression, 'this')}{row_format}"
 
     def delete_sql(self, expression: exp.Delete) -> str:
         this = self.sql(expression, "this")
@@ -715,14 +471,6 @@ class Generator:
         table = self.sql(expression, "table")
         columns = self.sql(expression, "columns")
         return f"{this} ON {table} {columns}"
-
-    def identifier_sql(self, expression: exp.Identifier) -> str:
-        text = expression.name
-        text = text.lower() if self.normalize else text
-        text = text.replace(self.identifier_end, self._escaped_identifier_end)
-        if expression.args.get("quoted") or self.identify:
-            text = f"{self.identifier_start}{text}{self.identifier_end}"
-        return text
 
     def national_sql(self, expression: exp.National) -> str:
         return f"N{self.sql(expression, 'this')}"
@@ -923,9 +671,6 @@ class Generator:
             self.set_operation(expression, self.intersect_op(expression)),
         )
 
-    def intersect_op(self, expression: exp.Intersect) -> str:
-        return f"INTERSECT{'' if expression.args.get('distinct') else ' ALL'}"
-
     def introducer_sql(self, expression: exp.Introducer) -> str:
         return f"{self.sql(expression, 'this')} {self.sql(expression, 'expression')}"
 
@@ -974,29 +719,6 @@ class Generator:
 
         return f"{table}{system_time}{alias}{hints}{laterals}{joins}{pivots}"
 
-    def tablesample_sql(self, expression: exp.TableSample) -> str:
-        if self.alias_post_tablesample and expression.this.alias:
-            this = self.sql(expression.this, "this")
-            alias = f" AS {self.sql(expression.this, 'alias')}"
-        else:
-            this = self.sql(expression, "this")
-            alias = ""
-        method = self.sql(expression, "method")
-        method = f" {method.upper()} " if method else ""
-        numerator = self.sql(expression, "bucket_numerator")
-        denominator = self.sql(expression, "bucket_denominator")
-        field = self.sql(expression, "bucket_field")
-        field = f" ON {field}" if field else ""
-        bucket = f"BUCKET {numerator} OUT OF {denominator}{field}" if numerator else ""
-        percent = self.sql(expression, "percent")
-        percent = f"{percent} PERCENT" if percent else ""
-        rows = self.sql(expression, "rows")
-        rows = f"{rows} ROWS" if rows else ""
-        size = self.sql(expression, "size")
-        seed = self.sql(expression, "seed")
-        seed = f" SEED ({seed})" if seed else ""
-        return f"{this} TABLESAMPLE{method}({bucket}{percent}{rows}{size}){seed}{alias}"
-
     def pivot_sql(self, expression: exp.Pivot) -> str:
         this = self.sql(expression, "this")
         unpivot = expression.args.get("unpivot")
@@ -1029,11 +751,6 @@ class Generator:
 
     def var_sql(self, expression: exp.Var) -> str:
         return self.sql(expression, "this")
-
-    def into_sql(self, expression: exp.Into) -> str:
-        temporary = " TEMPORARY" if expression.args.get("temporary") else ""
-        unlogged = " UNLOGGED" if expression.args.get("unlogged") else ""
-        return f"{self.seg('INTO')}{temporary or unlogged} {self.sql(expression, 'this')}"
 
     def from_sql(self, expression: exp.From) -> str:
         expressions = self.expressions(expression, flat=True)
@@ -1096,11 +813,6 @@ class Generator:
         expression_sql = self.sql(expression, "expression")
         this_sql = self.sql(expression, "this")
         return f"{expression_sql}{op_sql} {this_sql}{on_sql}"
-
-    def lambda_sql(self, expression: exp.Lambda, arrow_sep: str = "->") -> str:
-        args = self.expressions(expression, flat=True)
-        args = f"({args})" if len(args.split(",")) > 1 else args
-        return f"{args} {arrow_sep} {self.sql(expression, 'this')}"
 
     def lateral_sql(self, expression: exp.Lateral) -> str:
         this = self.sql(expression, "this")
@@ -1287,9 +999,6 @@ class Generator:
         replace = f"{self.seg(self.STAR_MAPPING['replace'])} ({replace})" if replace else ""
         return f"*{except_}{replace}"
 
-    def structkwarg_sql(self, expression: exp.StructKwarg) -> str:
-        return f"{self.sql(expression, 'this')} {self.sql(expression, 'expression')}"
-
     def parameter_sql(self, expression: exp.Parameter) -> str:
         return f"@{self.sql(expression, 'this')}"
 
@@ -1299,9 +1008,6 @@ class Generator:
         if kind:
             kind = f"{kind}."
         return f"@@{kind}{this}"
-
-    def placeholder_sql(self, expression: exp.Placeholder) -> str:
-        return f":{expression.name}" if expression.name else "?"
 
     def subquery_sql(self, expression: exp.Subquery) -> str:
         alias = self.sql(expression, "alias")
@@ -1375,26 +1081,6 @@ class Generator:
         partition = self.expressions(expression, key="partition_by", flat=True)
         return f"PARTITION BY {partition}" if partition else ""
 
-    def window_spec_sql(self, expression: exp.WindowSpec) -> str:
-        kind = self.sql(expression, "kind")
-        start = csv(self.sql(expression, "start"), self.sql(expression, "start_side"), sep=" ")
-        end = (
-            csv(self.sql(expression, "end"), self.sql(expression, "end_side"), sep=" ")
-            or "CURRENT ROW"
-        )
-        return f"{kind} BETWEEN {start} AND {end}"
-
-    def withingroup_sql(self, expression: exp.WithinGroup) -> str:
-        this = self.sql(expression, "this")
-        expression_sql = self.sql(expression, "expression")[1:]  # order has a leading space
-        return f"{this} WITHIN GROUP ({expression_sql})"
-
-    def between_sql(self, expression: exp.Between) -> str:
-        this = self.sql(expression, "this")
-        low = self.sql(expression, "low")
-        high = self.sql(expression, "high")
-        return f"{this} BETWEEN {low} AND {high}"
-
     def bracket_sql(self, expression: exp.Bracket) -> str:
         expressions = apply_index_offset(expression.expressions, self.index_offset)
         expressions_sql = ", ".join(self.sql(e) for e in expressions)
@@ -1430,25 +1116,10 @@ class Generator:
 
         return " ".join(statements)
 
-    def constraint_sql(self, expression: exp.Constraint) -> str:
-        this = self.sql(expression, "this")
-        expressions = self.expressions(expression, flat=True)
-        return f"CONSTRAINT {this} {expressions}"
-
     def extract_sql(self, expression: exp.Extract) -> str:
         this = self.sql(expression, "this")
         expression_sql = self.sql(expression, "expression")
         return f"EXTRACT({this} FROM {expression_sql})"
-
-    def trim_sql(self, expression: exp.Trim) -> str:
-        trim_type = self.sql(expression, "position")
-
-        if trim_type == "LEADING":
-            return f"{self.normalize_func('LTRIM')}({self.format_args(expression.this)})"
-        elif trim_type == "TRAILING":
-            return f"{self.normalize_func('RTRIM')}({self.format_args(expression.this)})"
-        else:
-            return f"{self.normalize_func('TRIM')}({self.format_args(expression.this, expression.expression)})"
 
     def concat_sql(self, expression: exp.Concat) -> str:
         if len(expression.expressions) == 1:
@@ -1518,9 +1189,6 @@ class Generator:
         unit = f" {unit}" if unit else ""
         return f"INTERVAL{this}{unit}"
 
-    def return_sql(self, expression: exp.Return) -> str:
-        return f"RETURN {self.sql(expression, 'this')}"
-
     def reference_sql(self, expression: exp.Reference) -> str:
         this = self.sql(expression, "this")
         expressions = self.expressions(expression, flat=True)
@@ -1528,10 +1196,6 @@ class Generator:
         options = self.expressions(expression, "options", flat=True, sep=" ")
         options = f" {options}" if options else ""
         return f"REFERENCES {this}{expressions}{options}"
-
-    def anonymous_sql(self, expression: exp.Anonymous) -> str:
-        args = self.format_args(*expression.expressions)
-        return f"{self.normalize_func(self.sql(expression, 'this'))}({args})"
 
     def paren_sql(self, expression: exp.Paren) -> str:
         if isinstance(expression.unnest(), exp.Select):
@@ -1547,9 +1211,6 @@ class Generator:
         this_sql = self.sql(expression, "this")
         sep = " " if this_sql[0] == "-" else ""
         return f"-{sep}{this_sql}"
-
-    def not_sql(self, expression: exp.Not) -> str:
-        return f"NOT {self.sql(expression, 'this')}"
 
     def alias_sql(self, expression: exp.Alias) -> str:
         to_sql = self.sql(expression, "alias")
@@ -1590,12 +1251,6 @@ class Generator:
     def bitwiseor_sql(self, expression: exp.BitwiseOr) -> str:
         return self.binary(expression, "|")
 
-    def bitwiserightshift_sql(self, expression: exp.BitwiseRightShift) -> str:
-        return self.binary(expression, ">>")
-
-    def bitwisexor_sql(self, expression: exp.BitwiseXor) -> str:
-        return self.binary(expression, "^")
-
     def cast_sql(self, expression: exp.Cast) -> str:
         return f"CAST({self.sql(expression, 'this')} AS {self.sql(expression, 'to')})"
 
@@ -1608,9 +1263,6 @@ class Generator:
 
     def command_sql(self, expression: exp.Command) -> str:
         return f"{self.sql(expression, 'this').upper()} {expression.text('expression').strip()}"
-
-    def transaction_sql(self, *_) -> str:
-        return "BEGIN"
 
     def commit_sql(self, expression: exp.Commit) -> str:
         chain = expression.args.get("chain")
@@ -1643,10 +1295,6 @@ class Generator:
             self.unsupported("Unsupported ALTER COLUMN syntax")
 
         return f"ALTER COLUMN {this} DROP DEFAULT"
-
-    def renametable_sql(self, expression: exp.RenameTable) -> str:
-        this = self.sql(expression, "this")
-        return f"RENAME TO {this}"
 
     def altertable_sql(self, expression: exp.AlterTable) -> str:
         actions = expression.args["actions"]
@@ -1693,19 +1341,8 @@ class Generator:
     def respectnulls_sql(self, expression: exp.RespectNulls) -> str:
         return f"{self.sql(expression, 'this')} RESPECT NULLS"
 
-    def intdiv_sql(self, expression: exp.IntDiv) -> str:
-        return self.sql(
-            exp.Cast(
-                this=exp.Div(this=expression.this, expression=expression.expression),
-                to=exp.DataType(this=exp.DataType.Type.INT),
-            )
-        )
-
     def dpipe_sql(self, expression: exp.DPipe) -> str:
         return self.binary(expression, "||")
-
-    def div_sql(self, expression: exp.Div) -> str:
-        return self.binary(expression, "/")
 
     def distance_sql(self, expression: exp.Distance) -> str:
         return self.binary(expression, "<->")
@@ -1734,14 +1371,8 @@ class Generator:
     def is_sql(self, expression: exp.Is) -> str:
         return self.binary(expression, "IS")
 
-    def like_sql(self, expression: exp.Like) -> str:
-        return self.binary(expression, "LIKE")
-
     def similarto_sql(self, expression: exp.SimilarTo) -> str:
         return self.binary(expression, "SIMILAR TO")
-
-    def lt_sql(self, expression: exp.LT) -> str:
-        return self.binary(expression, "<")
 
     def lte_sql(self, expression: exp.LTE) -> str:
         return self.binary(expression, "<=")
@@ -1758,27 +1389,11 @@ class Generator:
     def nullsafeeq_sql(self, expression: exp.NullSafeEQ) -> str:
         return self.binary(expression, "IS NOT DISTINCT FROM")
 
-    def nullsafeneq_sql(self, expression: exp.NullSafeNEQ) -> str:
-        return self.binary(expression, "IS DISTINCT FROM")
-
     def or_sql(self, expression: exp.Or) -> str:
         return self.connector_sql(expression, "OR")
 
-    def slice_sql(self, expression: exp.Slice) -> str:
-        return self.binary(expression, ":")
-
     def sub_sql(self, expression: exp.Sub) -> str:
         return self.binary(expression, "-")
-
-    def trycast_sql(self, expression: exp.TryCast) -> str:
-        return f"TRY_CAST({self.sql(expression, 'this')} AS {self.sql(expression, 'to')})"
-
-    def use_sql(self, expression: exp.Use) -> str:
-        kind = self.sql(expression, "kind")
-        kind = f" {kind}" if kind else ""
-        this = self.sql(expression, "this")
-        this = f" {this}" if this else ""
-        return f"USE{kind}{this}"
 
     def binary(self, expression: exp.Binary, op: str) -> str:
         return f"{self.sql(expression, 'this')} {op} {self.sql(expression, 'expression')}"
@@ -1853,21 +1468,12 @@ class Generator:
             return f"{op} {expressions_sql}"
         return f"{self.seg(op)}{self.sep() if expressions_sql else ''}{expressions_sql}"
 
-    def naked_property(self, expression: exp.Property) -> str:
-        property_name = exp.Properties.PROPERTY_TO_NAME.get(expression.__class__)
-        if not property_name:
-            self.unsupported(f"Unsupported property {expression.__class__.__name__}")
-        return f"{property_name} {self.sql(expression, 'this')}"
-
     def set_operation(self, expression: exp.Expression, op: str) -> str:
         this = self.sql(expression, "this")
         op = self.seg(op)
         return self.query_modifiers(
             expression, f"{this}{op}{self.sep()}{self.sql(expression, 'expression')}"
         )
-
-    def tag_sql(self, expression: exp.Tag) -> str:
-        return f"{expression.args.get('prefix')}{self.sql(expression.this)}{expression.args.get('postfix')}"
 
     def token_sql(self, token_type: TokenType) -> str:
         return self.TOKEN_MAPPING.get(token_type, token_type.name)
@@ -1892,22 +1498,6 @@ class Generator:
 
     def kwarg_sql(self, expression: exp.Kwarg) -> str:
         return self.binary(expression, "=>")
-
-    def when_sql(self, expression: exp.When) -> str:
-        this = self.sql(expression, "this")
-        then_expression = expression.args.get("then")
-        if isinstance(then_expression, exp.Insert):
-            then = f"INSERT {self.sql(then_expression, 'this')}"
-            if "expression" in then_expression.args:
-                then += f" VALUES {self.sql(then_expression, 'expression')}"
-        elif isinstance(then_expression, exp.Update):
-            if isinstance(then_expression.args.get("expressions"), exp.Star):
-                then = f"UPDATE {self.sql(then_expression, 'expressions')}"
-            else:
-                then = f"UPDATE SET {self.expressions(then_expression, flat=True)}"
-        else:
-            then = self.sql(then_expression)
-        return f"WHEN {this} THEN {then}"
 
     def merge_sql(self, expression: exp.Merge) -> str:
         this = self.sql(expression, "this")
