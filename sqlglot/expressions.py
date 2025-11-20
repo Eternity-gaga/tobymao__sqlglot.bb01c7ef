@@ -1389,7 +1389,7 @@ class SerdeProperties(Property):
 
 
 class FallbackProperty(Property):
-    arg_types = {"no": True, "protection": False}
+    arg_types = {'no': True, 'protection': False}
 
 
 class WithJournalTableProperty(Property):
