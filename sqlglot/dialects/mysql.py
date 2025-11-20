@@ -96,7 +96,7 @@ def _date_add_sql(kind):
     return func
 
 
-class MySQL(Dialect):
+class MySQL():
     time_format = "'%Y-%m-%d %T'"
 
     # https://prestodb.io/docs/current/functions/datetime.html#mysql-date-functions
@@ -458,6 +458,17 @@ class MySQL(Dialect):
         TYPE_MAPPING.pop(exp.DataType.Type.MEDIUMBLOB)
         TYPE_MAPPING.pop(exp.DataType.Type.LONGBLOB)
 
+        def set_sql(self, expression):
+            return f"SET {self.expressions(expression)}"
+
+        def _oldstyle_limit_sql(self, expression):
+            limit = self.sql(expression, "limit")
+            offset = self.sql(expression, "offset")
+            if limit:
+                limit_offset = f"{offset}, {limit}" if offset else limit
+                return f" LIMIT {limit_offset}"
+            return ""
+
         def show_sql(self, expression):
             this = f" {expression.name}"
             full = " FULL" if expression.args.get("full") else ""
@@ -504,14 +515,6 @@ class MySQL(Dialect):
                 return ""
             return f" {prefix} {sql}"
 
-        def _oldstyle_limit_sql(self, expression):
-            limit = self.sql(expression, "limit")
-            offset = self.sql(expression, "offset")
-            if limit:
-                limit_offset = f"{offset}, {limit}" if offset else limit
-                return f" LIMIT {limit_offset}"
-            return ""
-
         def setitem_sql(self, expression):
             kind = self.sql(expression, "kind")
             kind = f"{kind} " if kind else ""
@@ -521,6 +524,3 @@ class MySQL(Dialect):
             collate = f" COLLATE {collate}" if collate else ""
             global_ = "GLOBAL " if expression.args.get("global") else ""
             return f"{global_}{kind}{this}{expressions}{collate}"
-
-        def set_sql(self, expression):
-            return f"SET {self.expressions(expression)}"
