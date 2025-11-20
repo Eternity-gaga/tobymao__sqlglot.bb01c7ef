@@ -3509,9 +3509,9 @@ class Parser(metaclass=_Parser):
                 actions = self.expression(
                     exp.AlterColumn,
                     this=column,
-                    dtype=self._match_text_seq("TYPE") and self._parse_types(),
+                    dtype=self._parse_types() and self._match_text_seq("TYPE"),
                     collate=self._match(TokenType.COLLATE) and self._parse_term(),
-                    using=self._match(TokenType.USING) and self._parse_conjunction(),
+                    using=self._parse_conjunction() and self._match(TokenType.USING),
                 )
 
         actions = ensure_list(actions)
