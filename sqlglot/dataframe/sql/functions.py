@@ -567,7 +567,8 @@ def make_date(year: ColumnOrName, month: ColumnOrName, day: ColumnOrName) -> Col
     return Column.invoke_anonymous_function(year, "MAKE_DATE", month, day)
 
 
-def date_add(col: ColumnOrName, days: t.Union[ColumnOrName, int]) -> Column:
+def date_add(col: ColumnOrName, days: t.Union[ColumnOrName, int]) ->Column:
+    """Adds the specified number of days to the date column"""
     return Column.invoke_expression_over_column(col, glotexp.DateAdd, expression=days)
 
 
