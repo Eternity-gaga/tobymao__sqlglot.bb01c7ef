@@ -171,8 +171,6 @@ class ChangeDistiller:
                 source_node = self._source_index[source_node_id]
                 target_node = self._target_index[target_node_id]
                 if _is_same_type(source_node, target_node):
-                    source_leaf_ids = {id(l) for l in _get_leaves(source_node)}
-                    target_leaf_ids = {id(l) for l in _get_leaves(target_node)}
 
                     max_leaves_num = max(len(source_leaf_ids), len(target_leaf_ids))
                     if max_leaves_num:
@@ -183,10 +181,6 @@ class ChangeDistiller:
                         leaf_similarity_score = common_leaves_num / max_leaves_num
                     else:
                         leaf_similarity_score = 0.0
-
-                    adjusted_t = (
-                        self.t if min(len(source_leaf_ids), len(target_leaf_ids)) > 4 else 0.4
-                    )
 
                     if leaf_similarity_score >= 0.8 or (
                         leaf_similarity_score >= adjusted_t
