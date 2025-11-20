@@ -196,7 +196,8 @@ class StructType(DataType):
     def __iter__(self) -> t.Iterator[StructField]:
         return iter(self.fields)
 
-    def __len__(self) -> int:
+    def __len__(self) ->int:
+        """TODO: Implement this function"""
         return len(self.fields)
 
     def __repr__(self) -> str:
