@@ -143,7 +143,7 @@ def apply_index_offset(expressions: t.List[t.Optional[E]], offset: int) -> t.Lis
         The original expression with the offset applied to it, wrapped in a list. If the provided
         `expressions` argument contains more than one expressions, it's returned unaffected.
     """
-    if not offset or len(expressions) != 1:
+    if len(expressions) != 1 or not offset:
         return expressions
 
     expression = expressions[0]
@@ -151,7 +151,7 @@ def apply_index_offset(expressions: t.List[t.Optional[E]], offset: int) -> t.Lis
     if expression and expression.is_int:
         expression = expression.copy()
         logger.warning("Applying array index offset (%s)", offset)
-        expression.args["this"] = str(int(expression.this) + offset)  # type: ignore
+        expression.args["this"] = str(offset + int(expression.this))  # type: ignore
         return [expression]
 
     return expressions
