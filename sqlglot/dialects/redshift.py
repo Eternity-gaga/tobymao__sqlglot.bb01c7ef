@@ -17,24 +17,16 @@ class Redshift(Postgres):
     }
 
     class Parser(Postgres.Parser):
-        FUNCTIONS = {
-            **Postgres.Parser.FUNCTIONS,  # type: ignore
-            "DECODE": exp.Matches.from_arg_list,
-            "NVL": exp.Coalesce.from_arg_list,
-        }
+        FUNCTIONS = {**Postgres.Parser.FUNCTIONS, 'DECODE': exp.Matches.
+            from_arg_list, 'NVL': exp.Coalesce.from_arg_list}
 
-        def _parse_types(self, check_func: bool = False) -> t.Optional[exp.Expression]:
-            this = super()._parse_types(check_func=check_func)
-
-            if (
-                isinstance(this, exp.DataType)
-                and this.this == exp.DataType.Type.VARCHAR
-                and this.expressions
-                and this.expressions[0] == exp.column("MAX")
-            ):
-                this.set("expressions", [exp.Var(this="MAX")])
-
-            return this
+        def _parse_types(self, check_func: bool=False) ->t.Optional[exp.Expression
+            ]:
+            """TODO: Implement this function"""
+            if self._match(TokenType.VARBYTE):
+                return exp.DataType(this=exp.DataType.Type.VARBINARY)
+        
+            return super()._parse_types(check_func=check_func)
 
     class Tokenizer(Postgres.Tokenizer):
         STRING_ESCAPES = ["\\"]
