@@ -1113,7 +1113,6 @@ class Generator:
             columns = self.expressions(alias, key="columns", flat=True)
             table = f" {alias.name}" if alias.name else ""
             columns = f" AS {columns}" if columns else ""
-            op_sql = self.seg(f"LATERAL VIEW{' OUTER' if expression.args.get('outer') else ''}")
             return f"{op_sql}{self.sep()}{this}{table}{columns}"
 
         alias = self.sql(expression, "alias")
