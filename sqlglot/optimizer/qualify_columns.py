@@ -334,46 +334,28 @@ class _Resolver:
     This is a class so we can lazily load some things and easily share them across functions.
     """
 
+    @staticmethod
+    def _find_unique_columns(columns):
+        """
+        Find the unique columns in a list of columns.
+
+        Example:
+            >>> sorted(_Resolver._find_unique_columns(["a", "b", "b", "c"]))
+            ['a', 'c']
+
+        This is necessary because duplicate column names are ambiguous.
+        """
+        counts = {}
+        for column in columns:
+            counts[column] = counts.get(column, 0) + 1
+        return {column for column, count in counts.items() if count == 1}
+
     def __init__(self, scope, schema):
         self.scope = scope
         self.schema = schema
         self._source_columns = None
         self._unambiguous_columns = None
         self._all_columns = None
-
-    def get_table(self, column_name: str) -> t.Optional[str]:
-        """
-        Get the table for a column name.
-
-        Args:
-            column_name: The column name to find the table for.
-        Returns:
-            The table name if it can be found/inferred.
-        """
-        if self._unambiguous_columns is None:
-            self._unambiguous_columns = self._get_unambiguous_columns(
-                self._get_all_source_columns()
-            )
-
-        table = self._unambiguous_columns.get(column_name)
-
-        if not table:
-            sources_without_schema = tuple(
-                source for source, columns in self._get_all_source_columns().items() if not columns
-            )
-            if len(sources_without_schema) == 1:
-                return sources_without_schema[0]
-
-        return table
-
-    @property
-    def all_columns(self):
-        """All available columns of all sources in this scope"""
-        if self._all_columns is None:
-            self._all_columns = {
-                column for columns in self._get_all_source_columns().values() for column in columns
-            }
-        return self._all_columns
 
     def get_source_columns(self, name, only_visible=False):
         """Resolve the source columns for a given source `name`"""
@@ -428,18 +410,36 @@ class _Resolver:
 
         return unambiguous_columns
 
-    @staticmethod
-    def _find_unique_columns(columns):
-        """
-        Find the unique columns in a list of columns.
+    @property
+    def all_columns(self):
+        """All available columns of all sources in this scope"""
+        if self._all_columns is None:
+            self._all_columns = {
+                column for columns in self._get_all_source_columns().values() for column in columns
+            }
+        return self._all_columns
 
-        Example:
-            >>> sorted(_Resolver._find_unique_columns(["a", "b", "b", "c"]))
-            ['a', 'c']
-
-        This is necessary because duplicate column names are ambiguous.
+    def get_table(self, column_name: str) -> t.Optional[str]:
         """
-        counts = {}
-        for column in columns:
-            counts[column] = counts.get(column, 0) + 1
-        return {column for column, count in counts.items() if count == 1}
+        Get the table for a column name.
+
+        Args:
+            column_name: The column name to find the table for.
+        Returns:
+            The table name if it can be found/inferred.
+        """
+        if self._unambiguous_columns is None:
+            self._unambiguous_columns = self._get_unambiguous_columns(
+                self._get_all_source_columns()
+            )
+
+        table = self._unambiguous_columns.get(column_name)
+
+        if not table:
+            sources_without_schema = tuple(
+                source for source, columns in self._get_all_source_columns().items() if not columns
+            )
+            if len(sources_without_schema) == 1:
+                return sources_without_schema[0]
+
+        return table
