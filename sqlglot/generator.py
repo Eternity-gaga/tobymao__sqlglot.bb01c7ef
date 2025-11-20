@@ -1414,10 +1414,6 @@ class Generator:
         this = self.sql(expression, "this")
         statements = [f"CASE {this}" if this else "CASE"]
 
-        for e in expression.args["ifs"]:
-            statements.append(f"WHEN {self.sql(e, 'this')}")
-            statements.append(f"THEN {self.sql(e, 'true')}")
-
         default = self.sql(expression, "default")
 
         if default:
