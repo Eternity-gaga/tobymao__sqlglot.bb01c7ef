@@ -611,20 +611,40 @@ def walk_in_scope(expression, bfs=True):
     Yields:
         tuple[exp.Expression, Optional[exp.Expression], str]: node, parent, arg key
     """
-    # We'll use this variable to pass state into the dfs generator.
-    # Whenever we set it to True, we exclude a subtree from traversal.
-    prune = False
+    from collections import deque
 
-    for node, parent, key in expression.walk(bfs=bfs, prune=lambda *_: prune):
-        prune = False
+    if bfs:
+        queue = deque([(expression, None, None)])
+        while queue:
+            node, parent, arg_key = queue.popleft()
+            yield node, parent, arg_key
 
-        yield node, parent, key
+            if isinstance(node, (exp.CTE, exp.Subquery, exp.Union, exp.UDTF)):
+                continue
 
-        if node is expression:
-            continue
-        elif isinstance(node, exp.CTE):
-            prune = True
-        elif isinstance(node, exp.Subquery) and isinstance(parent, (exp.From, exp.Join)):
-            prune = True
-        elif isinstance(node, exp.Subqueryable):
-            prune = True
+            for k, v in node.args.items():
+                if isinstance(v, (list, tuple)):
+                    for child in v:
+                        if isinstance(child, exp.Expression):
+                            queue.append((child, node, k))
+                elif isinstance(v, exp.Expression):
+                    queue.append((v, node, k))
+    else:
+        stack = [(expression, None, None)]
+        while stack:
+            node, parent, arg_key = stack.pop()
+            yield node, parent, arg_key
+
+            if isinstance(node, (exp.CTE, exp.Subquery, exp.Union, exp.UDTF)):
+                continue
+
+            # Push children in reverse order for DFS
+            children = []
+            for k, v in node.args.items():
+                if isinstance(v, (list, tuple)):
+                    for child in reversed(v):
+                        if isinstance(child, exp.Expression):
+                            children.append((child, node, k))
+                elif isinstance(v, exp.Expression):
+                    children.append((v, node, k))
+            stack.extend(reversed(children))
