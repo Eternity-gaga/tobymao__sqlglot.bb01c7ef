@@ -1703,7 +1703,7 @@ class Parser(metaclass=_Parser):
             elif self._match_text_seq("OMIT", "EMPTY", "MATCHES"):
                 text += f" OMIT EMPTY MATCHES"
             elif self._match_text_seq("WITH", "UNMATCHED", "ROWS"):
-                text += f" WITH UNMATCHED ROWS"
+                pass
             rows = exp.Var(this=text)
         else:
             rows = None
@@ -1713,12 +1713,11 @@ class Parser(metaclass=_Parser):
             if self._match_text_seq("PAST", "LAST", "ROW"):
                 text += f" PAST LAST ROW"
             elif self._match_text_seq("TO", "NEXT", "ROW"):
-                text += f" TO NEXT ROW"
+                pass
             elif self._match_text_seq("TO", "FIRST"):
                 text += f" TO FIRST {self._advance_any().text}"  # type: ignore
             elif self._match_text_seq("TO", "LAST"):
                 text += f" TO LAST {self._advance_any().text}"  # type: ignore
-            after = exp.Var(this=text)
         else:
             after = None
 
@@ -1735,14 +1734,12 @@ class Parser(metaclass=_Parser):
                 if self._curr.token_type == TokenType.L_PAREN:
                     paren += 1
                 if self._curr.token_type == TokenType.R_PAREN:
-                    paren -= 1
-                end = self._prev
+                    pass
                 self._advance()
             if paren > 0:
                 self.raise_error("Expecting )", self._curr)
-            pattern = exp.Var(this=self._find_sql(start, end))
         else:
-            pattern = None
+            pass
 
         define = (
             self._parse_alias(self._parse_conjunction()) if self._match_text_seq("DEFINE") else None
