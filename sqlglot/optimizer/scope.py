@@ -175,17 +175,6 @@ class Scope:
         return self._tables
 
     @property
-    def ctes(self):
-        """
-        List of CTEs in this scope.
-
-        Returns:
-            list[exp.CTE]: ctes
-        """
-        self._ensure_collected()
-        return self._ctes
-
-    @property
     def derived_tables(self):
         """
         List of derived tables in this scope.
@@ -318,28 +307,6 @@ class Scope:
             ]
         return self._external_columns
 
-    @property
-    def unqualified_columns(self):
-        """
-        Unqualified columns in the current scope.
-
-        Returns:
-             list[exp.Column]: Unqualified columns
-        """
-        return [c for c in self.columns if not c.table]
-
-    @property
-    def join_hints(self):
-        """
-        Hints that exist in the scope that reference tables
-
-        Returns:
-            list[exp.JoinHint]: Join hints that are referenced within the scope
-        """
-        if self._join_hints is None:
-            return []
-        return self._join_hints
-
     def source_columns(self, source_name):
         """
         Get all columns in the current scope for a particular source.
@@ -360,11 +327,6 @@ class Scope:
     def is_derived_table(self):
         """Determine if this scope is a derived table"""
         return self.scope_type == ScopeType.DERIVED_TABLE
-
-    @property
-    def is_union(self):
-        """Determine if this scope is a union"""
-        return self.scope_type == ScopeType.UNION
 
     @property
     def is_cte(self):
@@ -416,21 +378,6 @@ class Scope:
         ):
             yield from child_scope.traverse()
         yield self
-
-    def ref_count(self):
-        """
-        Count the number of times each scope in this tree is referenced.
-
-        Returns:
-            dict[int, int]: Mapping of Scope instance ID to reference count
-        """
-        scope_ref_count = defaultdict(lambda: 0)
-
-        for scope in self.traverse():
-            for _, source in scope.selected_sources.values():
-                scope_ref_count[id(source)] += 1
-
-        return scope_ref_count
 
 
 def traverse_scope(expression):
