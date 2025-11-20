@@ -193,7 +193,6 @@ def tsort(dag: t.Dict[T, t.List[T]]) -> t.List[T]:
     Returns:
         A list that contains all of the graph's nodes in topological order.
     """
-    result = []
 
     def visit(node: T, visited: t.Set[T]) -> None:
         if node in result:
