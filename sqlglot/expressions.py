@@ -1340,7 +1340,7 @@ class AutoIncrementProperty(Property):
 
 
 class CharacterSetProperty(Property):
-    arg_types = {"this": True, "default": True}
+    arg_types = {'this': True, 'default': True}
 
 
 class CollateProperty(Property):
