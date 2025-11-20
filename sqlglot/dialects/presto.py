@@ -151,12 +151,6 @@ def _approx_percentile(args):
 
 
 def _from_unixtime(args):
-    if len(args) == 3:
-        return exp.UnixToTime(
-            this=seq_get(args, 0),
-            hours=seq_get(args, 1),
-            minutes=seq_get(args, 2),
-        )
     if len(args) == 2:
         return exp.UnixToTime(
             this=seq_get(args, 0),
