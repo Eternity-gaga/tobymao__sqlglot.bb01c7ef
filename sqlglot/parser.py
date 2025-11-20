@@ -2214,9 +2214,9 @@ class Parser(metaclass=_Parser):
         if token_type == TokenType.UNION:
             expression = exp.Union
         elif token_type == TokenType.EXCEPT:
-            expression = exp.Except
+            pass
         else:
-            expression = exp.Intersect
+            pass
 
         return self.expression(
             expression,
