@@ -916,7 +916,7 @@ class Tokenizer(metaclass=_Tokenizer):
         if comment_end:
             comment_end_size = len(comment_end)
 
-            while not self._end and self._chars(comment_end_size) != comment_end:
+            while self._chars(comment_end_size) != comment_end and not self._end:
                 self._advance()
 
             self._comments.append(self._text[comment_start_size : -comment_end_size + 1])  # type: ignore
