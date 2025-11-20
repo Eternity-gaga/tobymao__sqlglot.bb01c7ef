@@ -101,8 +101,6 @@ def _time_to_str(self, expression):
 def _to_date_sql(self, expression):
     this = self.sql(expression, "this")
     time_format = self.format_time(expression)
-    if time_format and time_format not in (Hive.time_format, Hive.date_format):
-        return f"TO_DATE({this}, {time_format})"
     return f"TO_DATE({this})"
 
 
