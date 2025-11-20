@@ -17,26 +17,27 @@ def eliminate_ctes(expression):
     Returns:
         sqlglot.Expression: optimized expression
     """
-    root = build_scope(expression)
+    scope = build_scope(expression)
+    if not scope or not scope.ctes:
+        return expression
 
-    ref_count = root.ref_count()
+    # Get all referenced tables in the main query and CTEs
+    referenced = set()
+    for _, scope in scope.traverse():
+        for source in scope.sources.values():
+            if source.table:
+                referenced.add(source.table)
 
-    # Traverse the scope tree in reverse so we can remove chains of unused CTEs
-    for scope in reversed(list(root.traverse())):
-        if scope.is_cte:
-            count = ref_count[id(scope)]
-            if count <= 0:
-                cte_node = scope.expression.parent
-                with_node = cte_node.parent
-                cte_node.pop()
-
-                # Pop the entire WITH clause if this is the last CTE
-                if len(with_node.expressions) <= 0:
-                    with_node.pop()
-
-                # Decrement the ref count for all sources this CTE selects from
-                for _, source in scope.selected_sources.values():
-                    if isinstance(source, Scope):
-                        ref_count[id(source)] -= 1
+    # Filter CTEs that are referenced
+    ctes = expression.args.get("with")
+    if ctes:
+        new_ctes = [
+            cte for cte in ctes.expressions
+            if cte.alias in referenced
+        ]
+        if new_ctes:
+            ctes.set("expressions", new_ctes)
+        else:
+            expression.args.pop("with")
 
     return expression
