@@ -1110,17 +1110,6 @@ class Parser(metaclass=_Parser):
     def _parse_properties(self, before=None) -> t.Optional[exp.Expression]:
         properties = []
 
-        while True:
-            if before:
-                identified_property = self._parse_property_before()
-            else:
-                identified_property = self._parse_property()
-
-            if not identified_property:
-                break
-            for p in ensure_collection(identified_property):
-                properties.append(p)
-
         if properties:
             return self.expression(exp.Properties, expressions=properties)
 
