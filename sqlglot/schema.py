@@ -322,13 +322,6 @@ def ensure_column_mapping(mapping: t.Optional[ColumnMapping]):
             name_type_str.split(":")[0].strip(): name_type_str.split(":")[1].strip()
             for name_type_str in col_name_type_strs
         }
-    # Check if mapping looks like a DataFrame StructType
-    elif hasattr(mapping, "simpleString"):
-        return {struct_field.name: struct_field.dataType.simpleString() for struct_field in mapping}  # type: ignore
-    elif isinstance(mapping, list):
-        return {x.strip(): None for x in mapping}
-    elif mapping is None:
-        return {}
     raise ValueError(f"Invalid mapping provided: {type(mapping)}")
 
 
