@@ -100,10 +100,9 @@ def remove_precision_parameterized_types(expression: exp.Expression) -> exp.Expr
     )
 
 
-def preprocess(
-    transforms: t.List[t.Callable[[exp.Expression], exp.Expression]],
-    to_sql: t.Callable[[Generator, exp.Expression], str],
-) -> t.Callable[[Generator, exp.Expression], str]:
+def preprocess(transforms: t.List[t.Callable[[exp.Expression], exp.
+    Expression]], to_sql: t.Callable[[Generator, exp.Expression], str]
+    ) ->t.Callable[[Generator, exp.Expression], str]:
     """
     Creates a new transform by chaining a sequence of transformations and converts the resulting
     expression to SQL, using an appropriate `Generator.TRANSFORMS` function.
@@ -115,14 +114,12 @@ def preprocess(
     Returns:
         Function that can be used as a generator transform.
     """
-
-    def _to_sql(self, expression):
-        expression = transforms[0](expression.copy())
-        for t in transforms[1:]:
-            expression = t(expression)
-        return to_sql(self, expression)
-
-    return _to_sql
+    def _transform(generator: Generator, expression: exp.Expression) -> str:
+        for transform in transforms:
+            expression = transform(expression)
+        return to_sql(generator, expression)
+    
+    return _transform
 
 
 def delegate(attr: str) -> t.Callable:
