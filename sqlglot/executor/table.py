@@ -12,8 +12,6 @@ class Table:
         self.column_range = column_range
         self.reader = RowReader(self.columns, self.column_range)
         self.rows = rows or []
-        if rows:
-            assert len(rows[0]) == len(self.columns)
         self.range_reader = RangeReader(self)
 
     def add_columns(self, *columns: str) -> None:
