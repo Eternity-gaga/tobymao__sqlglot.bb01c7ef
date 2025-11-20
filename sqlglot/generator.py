@@ -642,7 +642,6 @@ class Generator:
         type_value = expression.this
         type_sql = self.TYPE_MAPPING.get(type_value, type_value.value)
         nested = ""
-        interior = self.expressions(expression, flat=True)
         values = ""
         if interior:
             if expression.args.get("nested"):
