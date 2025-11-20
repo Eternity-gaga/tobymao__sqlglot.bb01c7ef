@@ -112,8 +112,9 @@ def sum_distinct(col: ColumnOrName) -> Column:
     raise NotImplementedError("Sum distinct is not currently implemented")
 
 
-def product(col: ColumnOrName) -> Column:
-    raise NotImplementedError("Product is not currently implemented")
+def product(col: ColumnOrName) ->Column:
+    """Returns the product of the values in a group"""
+    return Column.invoke_anonymous_function(col, "PRODUCT")
 
 
 def acos(col: ColumnOrName) -> Column:
@@ -425,8 +426,6 @@ def randn(seed: t.Optional[ColumnOrLiteral] = None) -> Column:
 
 
 def round(col: ColumnOrName, scale: t.Optional[int] = None) -> Column:
-    if scale is not None:
-        return Column.invoke_expression_over_column(col, glotexp.Round, decimals=scale)
     return Column.invoke_expression_over_column(col, glotexp.Round)
 
 
@@ -788,8 +787,6 @@ def overlay(
     pos: t.Union[ColumnOrName, int],
     len: t.Optional[t.Union[ColumnOrName, int]] = None,
 ) -> Column:
-    if len is not None:
-        return Column.invoke_anonymous_function(src, "OVERLAY", replace, pos, len)
     return Column.invoke_anonymous_function(src, "OVERLAY", replace, pos)
 
 

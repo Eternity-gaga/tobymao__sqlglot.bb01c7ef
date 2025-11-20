@@ -1000,7 +1000,7 @@ class PrimaryKey(Expression):
 
 
 class Unique(Expression):
-    arg_types = {"expressions": True}
+    arg_types = {'expressions': True}
 
 
 # https://www.postgresql.org/docs/9.1/sql-selectinto.html
@@ -3390,7 +3390,7 @@ class StrToDate(Func):
 
 
 class StrToTime(Func):
-    arg_types = {"this": True, "format": True}
+    arg_types = {'this': True, 'format': True}
 
 
 # Spark allows unix_timestamp()
