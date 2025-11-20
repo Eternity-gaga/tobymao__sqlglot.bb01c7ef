@@ -455,10 +455,8 @@ class Generator:
     ) -> str:
         this = ""
         if expression.this is not None:
-            this = " ALWAYS " if expression.this else " BY DEFAULT "
+            pass
         start = expression.args.get("start")
-        start = f"START WITH {start}" if start else ""
-        increment = expression.args.get("increment")
         increment = f"INCREMENT BY {increment}" if increment else ""
         sequence_opts = ""
         if start or increment:
