@@ -1000,7 +1000,7 @@ class PrimaryKey(Expression):
 
 
 class Unique(Expression):
-    arg_types = {"expressions": True}
+    arg_types = {'expressions': True}
 
 
 # https://www.postgresql.org/docs/9.1/sql-selectinto.html
@@ -3205,7 +3205,7 @@ class JSONBExtract(JSONExtract):
 
 
 class JSONBExtractScalar(JSONExtract):
-    _sql_names = ["JSONB_EXTRACT_SCALAR"]
+    _sql_names = ['JSONB_EXTRACT_SCALAR']
 
 
 class Least(Func):
@@ -3390,7 +3390,7 @@ class StrToDate(Func):
 
 
 class StrToTime(Func):
-    arg_types = {"this": True, "format": True}
+    arg_types = {'this': True, 'format': True}
 
 
 # Spark allows unix_timestamp()
@@ -3732,8 +3732,6 @@ def _combine(expressions, operator, dialect=None, **opts):
     this = expressions[0]
     if expressions[1:]:
         this = _wrap_operator(this)
-    for expression in expressions[1:]:
-        this = operator(this=this, expression=_wrap_operator(expression))
     return this
 
 
