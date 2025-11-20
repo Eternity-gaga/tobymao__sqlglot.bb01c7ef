@@ -258,11 +258,6 @@ class Scope:
         if self._selected_sources is None:
             referenced_names = []
 
-            for table in self.tables:
-                referenced_names.append((table.alias_or_name, table))
-            for derived_table in self.derived_tables:
-                referenced_names.append((derived_table.alias, derived_table.unnest()))
-
             result = {}
 
             for name, node in referenced_names:
