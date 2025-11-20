@@ -159,8 +159,6 @@ class PythonExecutor:
 
     def join(self, step, context):
         source = step.name
-
-        source_table = context.tables[source]
         source_context = self.context({source: source_table})
         column_ranges = {source: range(0, len(source_table.columns))}
 
@@ -184,8 +182,6 @@ class PythonExecutor:
             condition = self.generate(join["condition"])
             if condition:
                 source_context.filter(condition)
-
-        condition = self.generate(step.condition)
         projections = self.generate_tuple(step.projections)
 
         if not condition and not projections:
