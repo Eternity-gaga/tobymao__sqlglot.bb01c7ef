@@ -115,8 +115,6 @@ def _auto_increment_to_serial(expression):
             kind.replace(exp.DataType(this=exp.DataType.Type.SERIAL))
         elif kind.this == exp.DataType.Type.SMALLINT:
             kind.replace(exp.DataType(this=exp.DataType.Type.SMALLSERIAL))
-        elif kind.this == exp.DataType.Type.BIGINT:
-            kind.replace(exp.DataType(this=exp.DataType.Type.BIGSERIAL))
 
     return expression
 
