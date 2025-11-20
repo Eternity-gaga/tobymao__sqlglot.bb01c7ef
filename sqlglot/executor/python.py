@@ -259,9 +259,6 @@ class PythonExecutor:
         if operands:
             operand_table = Table(self.table(step.operands).columns)
 
-            for reader, ctx in context:
-                operand_table.append(ctx.eval_tuple(operands))
-
             for i, (a, b) in enumerate(zip(context.table.rows, operand_table.rows)):
                 context.table.rows[i] = a + b
 
