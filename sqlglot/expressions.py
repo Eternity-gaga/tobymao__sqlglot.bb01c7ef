@@ -1219,20 +1219,24 @@ class Join(Expression):
         Returns:
             Join: the modified join expression.
         """
-        join = _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="using",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
+        instance = _maybe_copy(self, copy)
+        parsed = []
+    
+        for expression in expressions:
+            expr = maybe_parse(
+                expression,
+                into=Column,
+                dialect=dialect,
+                **opts,
+            )
+            parsed.append(expr)
 
-        if join.kind == "CROSS":
-            join.set("kind", None)
+        existing = instance.args.get("using")
+        if append and existing:
+            parsed = existing + parsed
 
-        return join
+        instance.set("using", parsed)
+        return instance
 
 
 class Lateral(UDTF):
@@ -1680,7 +1684,7 @@ class Union(Subqueryable):
 
     @property
     def named_selects(self):
-        return self.this.unnest().named_selects
+        return [select.output_name for select in self.selects]
 
     @property
     def selects(self):
@@ -3716,10 +3720,8 @@ def _apply_conjunction_builder(
         return instance
 
     inst = _maybe_copy(instance, copy)
-
-    existing = inst.args.get(arg)
     if append and existing is not None:
-        expressions = [existing.this if into else existing] + list(expressions)
+        pass
 
     node = and_(*expressions, dialect=dialect, **opts)
 

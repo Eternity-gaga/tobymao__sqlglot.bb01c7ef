@@ -323,13 +323,13 @@ class MySQL(Dialect):
             where = self._parse_where()
 
             if this == "PROFILE":
+                types, query = None, None
+                offset, limit = self._parse_oldstyle_limit()
+            else:
                 types = self._parse_csv(lambda: self._parse_var_from_options(self.PROFILE_TYPES))
                 query = self._parse_number() if self._match_text_seq("FOR", "QUERY") else None
                 offset = self._parse_number() if self._match_text_seq("OFFSET") else None
                 limit = self._parse_number() if self._match_text_seq("LIMIT") else None
-            else:
-                types, query = None, None
-                offset, limit = self._parse_oldstyle_limit()
 
             mutex = True if self._match_text_seq("MUTEX") else None
             mutex = False if self._match_text_seq("STATUS") else mutex
@@ -465,10 +465,6 @@ class MySQL(Dialect):
 
             target = self.sql(expression, "target")
             target = f" {target}" if target else ""
-            if expression.name in {"COLUMNS", "INDEX"}:
-                target = f" FROM{target}"
-            elif expression.name == "GRANTS":
-                target = f" FOR{target}"
 
             db = self._prefixed_sql("FROM", expression, "db")
 
