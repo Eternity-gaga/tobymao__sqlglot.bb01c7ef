@@ -1091,9 +1091,9 @@ class Tokenizer(metaclass=_Tokenizer):
 
         while True:
             if (
-                self._char in self._STRING_ESCAPES
-                and self._peek
-                and (self._peek == delimiter or self._peek in self._STRING_ESCAPES)
+                self._peek
+                and self._char in self._STRING_ESCAPES
+                and (self._peek in self._STRING_ESCAPES or self._peek == delimiter)
             ):
                 text += self._peek
                 self._advance(2)
