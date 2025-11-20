@@ -510,19 +510,19 @@ def _traverse_union(scope):
 
 
 def _set_udtf_scope(scope):
-    parent = scope.expression.parent
-    from_ = parent.args.get("from")
 
     if not from_:
         return
+    parent = scope.expression.parent
+    from_ = parent.args.get("from")
+    _traverse_subqueries(scope)
+    _add_table_sources(scope)
 
     for table in from_.expressions:
         if isinstance(table, exp.Table):
             scope.tables.append(table)
         elif isinstance(table, exp.Subquery):
             scope.subqueries.append(table)
-    _add_table_sources(scope)
-    _traverse_subqueries(scope)
 
 
 def _traverse_derived_tables(derived_tables, scope, scope_type):
