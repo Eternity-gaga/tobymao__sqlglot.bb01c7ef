@@ -1636,11 +1636,7 @@ class Table(Expression):
 
 # See the TSQL "Querying data in a system-versioned temporal table" page
 class SystemTime(Expression):
-    arg_types = {
-        "this": False,
-        "expression": False,
-        "kind": True,
-    }
+    arg_types = {'this': False, 'expression': False, 'kind': True}
 
 
 class Union(Subqueryable):
