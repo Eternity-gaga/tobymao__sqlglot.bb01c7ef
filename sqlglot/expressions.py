@@ -3862,7 +3862,8 @@ def from_(*expressions, dialect=None, **opts) -> Select:
     return Select().from_(*expressions, dialect=dialect, **opts)
 
 
-def update(table, properties, where=None, from_=None, dialect=None, **opts) -> Update:
+def update(table, properties, where=None, from_=None, dialect=None, **opts
+    ) ->Update:
     """
     Creates an update statement.
 
@@ -3881,27 +3882,43 @@ def update(table, properties, where=None, from_=None, dialect=None, **opts) -> U
     Returns:
         Update: the syntax tree for the UPDATE statement.
     """
-    update = Update(this=maybe_parse(table, into=Table, dialect=dialect))
-    update.set(
-        "expressions",
-        [
-            EQ(this=maybe_parse(k, dialect=dialect, **opts), expression=convert(v))
-            for k, v in properties.items()
-        ],
+    table_expr = maybe_parse(table, into=Table, dialect=dialect, **opts)
+    
+    # Convert properties to SET expressions
+    set_expressions = []
+    for key, value in properties.items():
+        col = Column(this=to_identifier(key))
+        val = convert(value)
+        set_expressions.append(EQ(this=col, expression=val))
+    
+    # Parse WHERE clause if provided
+    where_expr = None
+    if where is not None:
+        where_expr = maybe_parse(
+            where,
+            into=Where,
+            dialect=dialect,
+            prefix="WHERE",
+            **opts,
+        )
+    
+    # Parse FROM clause if provided
+    from_expr = None
+    if from_ is not None:
+        from_expr = maybe_parse(
+            from_,
+            into=From,
+            dialect=dialect,
+            prefix="FROM",
+            **opts,
+        )
+    
+    return Update(
+        this=table_expr,
+        expressions=set_expressions,
+        where=where_expr,
+        from_=from_expr,
     )
-    if from_:
-        update.set(
-            "from",
-            maybe_parse(from_, into=From, dialect=dialect, prefix="FROM", **opts),
-        )
-    if isinstance(where, Condition):
-        where = Where(this=where)
-    if where:
-        update.set(
-            "where",
-            maybe_parse(where, into=Where, dialect=dialect, prefix="WHERE", **opts),
-        )
-    return update
 
 
 def delete(table, where=None, dialect=None, **opts) -> Delete:
