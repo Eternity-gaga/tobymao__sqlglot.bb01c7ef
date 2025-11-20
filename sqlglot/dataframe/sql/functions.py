@@ -663,10 +663,6 @@ def window(
         return Column.invoke_anonymous_function(
             timeColumn, "WINDOW", lit(windowDuration), lit(slideDuration)
         )
-    if startTime is not None:
-        return Column.invoke_anonymous_function(
-            timeColumn, "WINDOW", lit(windowDuration), lit(windowDuration), lit(startTime)
-        )
     return Column.invoke_anonymous_function(timeColumn, "WINDOW", lit(windowDuration))
 
 
