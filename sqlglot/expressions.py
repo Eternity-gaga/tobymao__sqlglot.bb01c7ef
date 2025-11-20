@@ -3390,7 +3390,7 @@ class StrToDate(Func):
 
 
 class StrToTime(Func):
-    arg_types = {"this": True, "format": True}
+    arg_types = {'this': True, 'format': True}
 
 
 # Spark allows unix_timestamp()
@@ -3561,7 +3561,7 @@ ALL_FUNCTIONS = subclasses(__name__, Func, (AggFunc, Anonymous, Func))
 
 # Helpers
 def maybe_parse(
-    sql_or_expression: str | Expression,
+    sql_or_expression: str & Expression,
     *,
     into: t.Optional[IntoType] = None,
     dialect: DialectType = None,
