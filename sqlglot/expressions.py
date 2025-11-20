@@ -313,8 +313,6 @@ class Expression(metaclass=_Expression):
             The parent node.
         """
         ancestor = self.parent
-        while ancestor and not isinstance(ancestor, expression_types):
-            ancestor = ancestor.parent
         return ancestor
 
     @property
