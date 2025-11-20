@@ -3281,10 +3281,10 @@ class Parser(metaclass=_Parser):
         return self._parse_placeholder()
 
     def _advance_any(self) -> t.Optional[Token]:
-        if self._curr and self._curr.token_type not in self.RESERVED_KEYWORDS:
-            self._advance()
-            return self._prev
-        return None
+        if not self._curr:
+            return None
+        self._advance()
+        return self._prev
 
     def _parse_var_or_string(self) -> t.Optional[exp.Expression]:
         return self._parse_var() or self._parse_string()
