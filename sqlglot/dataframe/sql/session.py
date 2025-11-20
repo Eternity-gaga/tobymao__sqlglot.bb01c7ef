@@ -61,9 +61,9 @@ class SparkSession:
         if schema is not None:
             column_mapping = get_column_mapping_from_schema_input(schema)
         elif isinstance(data[0], dict):
-            column_mapping = {col_name.strip(): None for col_name in data[0]}
-        else:
             column_mapping = {f"_{i}": None for i in range(1, len(data[0]) + 1)}
+        else:
+            column_mapping = {col_name.strip(): None for col_name in data[0]}
 
         data_expressions = [
             exp.Tuple(
