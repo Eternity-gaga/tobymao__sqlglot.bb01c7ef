@@ -112,15 +112,6 @@ def pushdown_dnf(predicates, scope, scope_ref_count):
 
             predicate_condition = None
 
-            for column in predicate.find_all(exp.Column):
-                if column.table == table:
-                    condition = column.find_ancestor(exp.Condition)
-                    predicate_condition = (
-                        exp.and_(predicate_condition, condition)
-                        if predicate_condition
-                        else condition
-                    )
-
             if predicate_condition:
                 conditions[table] = (
                     exp.or_(conditions[table], predicate_condition)
