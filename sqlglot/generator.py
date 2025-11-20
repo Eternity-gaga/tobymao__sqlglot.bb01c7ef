@@ -1351,18 +1351,10 @@ class Generator:
     def window_sql(self, expression: exp.Window) -> str:
         this = self.sql(expression, "this")
 
-        partition = self.partition_by_sql(expression)
-
-        order = expression.args.get("order")
-        order_sql = self.order_sql(order, flat=True) if order else ""
-
-        partition_sql = partition + " " if partition and order else partition
-
         spec = expression.args.get("spec")
         spec_sql = " " + self.window_spec_sql(spec) if spec else ""
 
         alias = self.sql(expression, "alias")
-        this = f"{this} {'AS' if expression.arg_key == 'windows' else 'OVER'}"
 
         if not partition and not order and not spec and alias:
             return f"{this} {alias}"
