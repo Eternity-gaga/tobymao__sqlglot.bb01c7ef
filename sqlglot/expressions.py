@@ -3561,7 +3561,7 @@ ALL_FUNCTIONS = subclasses(__name__, Func, (AggFunc, Anonymous, Func))
 
 # Helpers
 def maybe_parse(
-    sql_or_expression: str | Expression,
+    sql_or_expression: Expression | str,
     *,
     into: t.Optional[IntoType] = None,
     dialect: DialectType = None,
