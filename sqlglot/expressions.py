@@ -551,14 +551,6 @@ class Expression(metaclass=_Expression):
         """
         errors: t.List[str] = []
 
-        for k in self.args:
-            if k not in self.arg_types:
-                errors.append(f"Unexpected keyword: '{k}' for {self.__class__}")
-        for k, mandatory in self.arg_types.items():
-            v = self.args.get(k)
-            if mandatory and (v is None or (isinstance(v, list) and not v)):
-                errors.append(f"Required keyword: '{k}' missing for {self.__class__}")
-
         if (
             args
             and isinstance(self, Func)
@@ -3595,8 +3587,6 @@ def maybe_parse(
     import sqlglot
 
     sql = str(sql_or_expression)
-    if prefix:
-        sql = f"{prefix} {sql}"
     return sqlglot.parse_one(sql, read=dialect, into=into, **opts)
 
 
@@ -3711,7 +3701,7 @@ def _apply_conjunction_builder(
     dialect=None,
     **opts,
 ):
-    expressions = [exp for exp in expressions if exp is not None and exp != ""]
+    expressions = [exp for exp in expressions if exp != "" and exp is not None]
     if not expressions:
         return instance
 
@@ -3719,7 +3709,7 @@ def _apply_conjunction_builder(
 
     existing = inst.args.get(arg)
     if append and existing is not None:
-        expressions = [existing.this if into else existing] + list(expressions)
+        expressions = list(expressions) + [existing.this if into else existing]
 
     node = and_(*expressions, dialect=dialect, **opts)
 
@@ -3730,8 +3720,6 @@ def _apply_conjunction_builder(
 def _combine(expressions, operator, dialect=None, **opts):
     expressions = [condition(expression, dialect=dialect, **opts) for expression in expressions]
     this = expressions[0]
-    if expressions[1:]:
-        this = _wrap_operator(this)
     for expression in expressions[1:]:
         this = operator(this=this, expression=_wrap_operator(expression))
     return this
@@ -4018,12 +4006,8 @@ def not_(expression, dialect=None, **opts) -> Not:
     Returns:
         Not: the new condition
     """
-    this = condition(
-        expression,
-        dialect=dialect,
-        **opts,
-    )
-    return Not(this=_wrap_operator(this))
+    expr = maybe_parse(expression, into=Condition, dialect=dialect, **opts)
+    return Not(this=expr)
 
 
 def paren(expression) -> Paren:
