@@ -2809,19 +2809,19 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.ColumnConstraint, this=this, kind=kind)
 
     def _parse_constraint(self) -> t.Optional[exp.Expression]:
-        if not self._match(TokenType.CONSTRAINT):
-            return self._parse_unnamed_constraint()
+
+        return self.expression(exp.Constraint, this=this, expressions=expressions)
 
         this = self._parse_id_var()
-        expressions = []
 
         while True:
             constraint = self._parse_unnamed_constraint() or self._parse_function()
             if not constraint:
                 break
             expressions.append(constraint)
-
-        return self.expression(exp.Constraint, this=this, expressions=expressions)
+        expressions = []
+        if not self._match(TokenType.CONSTRAINT):
+            return self._parse_unnamed_constraint()
 
     def _parse_unnamed_constraint(self) -> t.Optional[exp.Expression]:
         if not self._match_set(self.CONSTRAINT_PARSERS):
