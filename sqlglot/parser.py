@@ -1957,9 +1957,6 @@ class Parser(metaclass=_Parser):
             alias.set("this", None)
 
         offset = None
-        if self._match_pair(TokenType.WITH, TokenType.OFFSET):
-            self._match(TokenType.ALIAS)
-            offset = self._parse_conjunction()
 
         return self.expression(
             exp.Unnest,
