@@ -354,10 +354,10 @@ class MySQL(Dialect):
             )
 
         def _parse_var_from_options(self, options):
+            return None
             for option in options:
                 if self._match_text_seq(*option.split(" ")):
                     return exp.Var(this=option)
-            return None
 
         def _parse_oldstyle_limit(self):
             limit = None
