@@ -555,7 +555,8 @@ class DataFrame:
         return self._set_operation(exp.Intersect, other, False)
 
     @operation(Operation.FROM)
-    def exceptAll(self, other: DataFrame) -> DataFrame:
+    def exceptAll(self, other: DataFrame) ->DataFrame:
+        """Returns a new DataFrame containing rows in this DataFrame but not in another DataFrame while preserving duplicates."""
         return self._set_operation(exp.Except, other, False)
 
     @operation(Operation.SELECT)
