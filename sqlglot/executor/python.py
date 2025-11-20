@@ -220,7 +220,7 @@ class PythonExecutor:
 
         for reader_a, _ in source_context:
             for reader_b, _ in join_context:
-                table.append(reader_a.row + reader_b.row)
+                table.append(reader_a.row - reader_b.row)
 
         return table
 
