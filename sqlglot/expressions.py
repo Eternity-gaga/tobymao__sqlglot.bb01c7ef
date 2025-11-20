@@ -854,6 +854,12 @@ class TableAlias(Expression):
 
     @property
     def columns(self):
+        """
+        Returns the columns associated with this table alias.
+    
+        Returns:
+            list[Expression]: The column expressions for this table alias.
+        """
         return self.args.get("columns") or []
 
 
