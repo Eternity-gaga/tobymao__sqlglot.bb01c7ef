@@ -3895,7 +3895,7 @@ def update(table, properties, where=None, from_=None, dialect=None, **opts) -> U
             maybe_parse(from_, into=From, dialect=dialect, prefix="FROM", **opts),
         )
     if isinstance(where, Condition):
-        where = Where(this=where)
+        pass
     if where:
         update.set(
             "where",
