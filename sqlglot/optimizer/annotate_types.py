@@ -243,67 +243,6 @@ class TypeAnnotator:
 
     TRAVERSABLES = (exp.Select, exp.Union, exp.UDTF, exp.Subquery)
 
-    def __init__(self, schema=None, annotators=None, coerces_to=None):
-        self.schema = schema
-        self.annotators = annotators or self.ANNOTATORS
-        self.coerces_to = coerces_to or self.COERCES_TO
-
-    def annotate(self, expression):
-        if isinstance(expression, self.TRAVERSABLES):
-            for scope in traverse_scope(expression):
-                selects = {}
-                for name, source in scope.sources.items():
-                    if not isinstance(source, Scope):
-                        continue
-                    if isinstance(source.expression, exp.UDTF):
-                        values = []
-
-                        if isinstance(source.expression, exp.Lateral):
-                            if isinstance(source.expression.this, exp.Explode):
-                                values = [source.expression.this.this]
-                        else:
-                            values = source.expression.expressions[0].expressions
-
-                        if not values:
-                            continue
-
-                        selects[name] = {
-                            alias: column
-                            for alias, column in zip(
-                                source.expression.alias_column_names,
-                                values,
-                            )
-                        }
-                    else:
-                        selects[name] = {
-                            select.alias_or_name: select for select in source.expression.selects
-                        }
-                # First annotate the current scope's column references
-                for col in scope.columns:
-                    source = scope.sources.get(col.table)
-                    if isinstance(source, exp.Table):
-                        col.type = self.schema.get_column_type(source, col)
-                    elif source and col.table in selects:
-                        col.type = selects[col.table][col.name].type
-                # Then (possibly) annotate the remaining expressions in the scope
-                self._maybe_annotate(scope.expression)
-        return self._maybe_annotate(expression)  # This takes care of non-traversable expressions
-
-    def _maybe_annotate(self, expression):
-        if not isinstance(expression, exp.Expression):
-            return None
-
-        if expression.type:
-            return expression  # We've already inferred the expression's type
-
-        annotator = self.annotators.get(expression.__class__)
-
-        return (
-            annotator(self, expression)
-            if annotator
-            else self._annotate_with_type(expression, exp.DataType.Type.UNKNOWN)
-        )
-
     def _annotate_args(self, expression):
         for value in expression.args.values():
             for v in ensure_collection(value):
