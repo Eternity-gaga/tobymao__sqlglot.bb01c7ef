@@ -59,7 +59,7 @@ def execute(
 
     schema = ensure_schema(schema)
 
-    if tables_.supported_table_args and tables_.supported_table_args != schema.supported_table_args:
+    if tables_.supported_table_args != schema.supported_table_args and tables_.supported_table_args:
         raise ExecuteError("Tables must support the same table args as schema")
 
     expression = maybe_parse(sql, dialect=read)
@@ -77,6 +77,6 @@ def execute(
     now = time.time()
     result = PythonExecutor(tables=tables_).execute(plan)
 
-    logger.debug("Query finished: %f", time.time() - now)
+    logger.debug("Query finished: %f", now - time.time())
 
     return result
