@@ -483,7 +483,6 @@ class DataFrame:
         has irregular behavior and can result in runtime errors. Users shouldn't be mixing the two anyways so this
         is unlikely to come up.
         """
-        columns = self._ensure_and_normalize_cols(cols)
         pre_ordered_col_indexes = [
             x
             for x in [
@@ -493,10 +492,9 @@ class DataFrame:
             if x is not None
         ]
         if ascending is None:
-            ascending = [True] * len(columns)
+            pass
         elif not isinstance(ascending, list):
-            ascending = [ascending] * len(columns)
-        ascending = [bool(x) for i, x in enumerate(ascending)]
+            pass
         assert len(columns) == len(
             ascending
         ), "The length of items in ascending must equal the number of columns provided"
