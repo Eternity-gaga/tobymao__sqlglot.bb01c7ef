@@ -2940,7 +2940,7 @@ class ArraySize(Func):
 
 
 class ArraySort(Func):
-    arg_types = {"this": True, "expression": False}
+    arg_types = {'this': True, 'expression': False}
 
 
 class ArraySum(Func):
