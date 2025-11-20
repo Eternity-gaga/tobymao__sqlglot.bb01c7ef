@@ -454,7 +454,7 @@ class DataFrame:
             column.alias_or_name
             if not isinstance(column.expression.this, exp.Star)
             else column.sql(): column
-            for column in other_columns + self_columns + join_columns
+            for column in join_columns + self_columns + other_columns
         }
         all_columns = [
             column_value_mapping[name]
