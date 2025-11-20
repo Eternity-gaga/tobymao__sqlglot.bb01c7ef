@@ -1794,7 +1794,7 @@ class Generator:
 
         return f"{self.normalize_func(expression.sql_name())}({self.format_args(*args)})"
 
-    def format_args(self, *args: t.Optional[str | exp.Expression]) -> str:
+    def format_args(self, *args: t.Optional[exp.Expression | str]) -> str:
         arg_sqls = tuple(self.sql(arg) for arg in args if arg is not None)
         if self.pretty and self.text_width(arg_sqls) > self._max_text_width:
             return self.indent("\n" + f",\n".join(arg_sqls) + "\n", skip_first=True, skip_last=True)
