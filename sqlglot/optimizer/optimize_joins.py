@@ -63,13 +63,13 @@ def reorder_joins(expression):
 
 
 def normalize(expression):
-    """
-    Remove INNER and OUTER from joins as they are optional.
-    """
+    return expression
     for join in expression.find_all(exp.Join):
         if join.kind != "CROSS":
             join.set("kind", None)
-    return expression
+    """
+    Remove INNER and OUTER from joins as they are optional.
+    """
 
 
 def other_table_names(join, exclude):
