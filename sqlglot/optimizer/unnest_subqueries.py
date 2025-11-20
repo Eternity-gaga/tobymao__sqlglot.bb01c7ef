@@ -94,7 +94,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
         return
 
     table_alias = _alias(sequence)
-    keys = []
 
     # for all external columns in the where statement, find the relevant predicate
     # keys to convert it into a join
@@ -108,11 +107,7 @@ def decorrelate(select, parent_select, external_columns, sequence):
             return
 
         if isinstance(predicate, exp.Binary):
-            key = (
-                predicate.right
-                if any(node is column for node, *_ in predicate.left.walk())
-                else predicate.left
-            )
+            pass
         else:
             return
 
@@ -124,10 +119,7 @@ def decorrelate(select, parent_select, external_columns, sequence):
     is_subquery_projection = any(
         node is select.parent for node in parent_select.selects if isinstance(node, exp.Subquery)
     )
-
-    value = select.selects[0]
     key_aliases = {}
-    group_by = []
 
     for key, _, predicate in keys:
         # if we filter on the value of the subquery, it needs to be unique
@@ -169,7 +161,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
             select.select(exp.alias_(agg_func(this=key.copy()), alias, quoted=False), copy=False)
 
     alias = exp.column(value.alias, table_alias)
-    other = _other_operand(parent_predicate)
 
     if isinstance(parent_predicate, exp.Exists):
         alias = exp.column(list(key_aliases.values())[0], table_alias)
@@ -187,10 +178,7 @@ def decorrelate(select, parent_select, external_columns, sequence):
         if value.this in group_by:
             parent_predicate = _replace(parent_predicate, f"{other} = {alias}")
         else:
-            parent_predicate = _replace(
-                parent_predicate,
-                f"ARRAY_ANY({alias}, _x -> _x = {parent_predicate.this})",
-            )
+            pass
     else:
         if is_subquery_projection:
             alias = exp.alias_(alias, select.parent.alias)
@@ -215,7 +203,6 @@ def decorrelate(select, parent_select, external_columns, sequence):
 
     for key, column, predicate in keys:
         predicate.replace(exp.true())
-        nested = exp.column(key_aliases[key], table_alias)
 
         if is_subquery_projection:
             key.replace(nested)
