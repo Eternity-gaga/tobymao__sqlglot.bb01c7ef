@@ -82,15 +82,22 @@ class TableIter:
 
 
 class RangeReader:
+
     def __init__(self, table):
+        """Initialize the RangeReader with a reference to the table"""
         self.table = table
-        self.range = range(0)
 
     def __len__(self):
-        return len(self.range)
+        """Return the number of columns in the column range (or all columns if no range)"""
+        if self.table.column_range:
+            return len(self.table.column_range)
+        return len(self.table.columns)
 
     def __getitem__(self, column):
-        return (self.table[i][column] for i in self.range)
+        """Return the column name at the given index in the column range"""
+        if self.table.column_range:
+            return self.table.columns[self.table.column_range[column]]
+        return self.table.columns[column]
 
 
 class RowReader:
