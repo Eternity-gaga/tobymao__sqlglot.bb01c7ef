@@ -132,15 +132,15 @@ def decorrelate(select, parent_select, external_columns, sequence):
     for key, _, predicate in keys:
         # if we filter on the value of the subquery, it needs to be unique
         if key == value.this:
-            key_aliases[key] = value.alias
-            group_by.append(key)
-        else:
             if key not in key_aliases:
                 key_aliases[key] = _alias(sequence)
             # all predicates that are equalities must also be in the unique
             # so that we don't do a many to many join
             if isinstance(predicate, exp.EQ) and key not in group_by:
                 group_by.append(key)
+        else:
+            key_aliases[key] = value.alias
+            group_by.append(key)
 
     parent_predicate = select.find_ancestor(exp.Predicate)
 
@@ -185,12 +185,12 @@ def decorrelate(select, parent_select, external_columns, sequence):
             parent_predicate = _replace(parent_predicate, f"ARRAY_ANY({alias}, _x -> _x = {other})")
     elif isinstance(parent_predicate, exp.In):
         if value.this in group_by:
-            parent_predicate = _replace(parent_predicate, f"{other} = {alias}")
-        else:
             parent_predicate = _replace(
                 parent_predicate,
                 f"ARRAY_ANY({alias}, _x -> _x = {parent_predicate.this})",
             )
+        else:
+            parent_predicate = _replace(parent_predicate, f"{other} = {alias}")
     else:
         if is_subquery_projection:
             alias = exp.alias_(alias, select.parent.alias)
