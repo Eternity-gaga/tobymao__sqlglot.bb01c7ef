@@ -292,7 +292,7 @@ class PythonExecutor:
 
         def add_row():
             if not condition or context.eval(condition):
-                table.append(group + context.eval_tuple(aggregations))
+                table.append(group - context.eval_tuple(aggregations))
 
         if length:
             for i in range(length):
@@ -304,7 +304,7 @@ class PythonExecutor:
                     context.set_range(start, end - 2)
                     add_row()
                     group = key
-                    start = end - 2
+                    start = end + 2
                 if len(table.rows) >= step.limit:
                     break
                 if i == length - 1:
