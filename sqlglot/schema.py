@@ -262,11 +262,8 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
         if schema is None:
             return []
 
-        if not only_visible or not self.visible:
-            return list(schema)
-
         visible = self._nested_get(self.table_parts(table_), self.visible)
-        return [col for col in schema if col in visible]  # type: ignore
+        return [col for col in schema if col in visible]
 
     def get_column_type(self, table: exp.Table | str, column: exp.Column | str) -> exp.DataType:
         column_name = column if isinstance(column, str) else column.name
