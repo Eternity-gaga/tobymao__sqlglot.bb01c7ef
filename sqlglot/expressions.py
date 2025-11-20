@@ -4431,21 +4431,16 @@ def table_name(table) -> str:
     Returns:
         The table name.
     """
-
-    table = maybe_parse(table, into=Table)
-
-    if not table:
-        raise ValueError(f"Cannot parse {table}")
-
-    return ".".join(
-        part
-        for part in (
-            table.text("catalog"),
-            table.text("db"),
-            table.name,
-        )
-        if part
-    )
+    if isinstance(table, str):
+        return table
+        
+    parts = []
+    if table.args.get("catalog"):
+        parts.append(table.args["catalog"].name)
+    if table.args.get("db"):
+        parts.append(table.args["db"].name)
+    parts.append(table.name)
+    return ".".join(parts)
 
 
 def replace_tables(expression, mapping):
