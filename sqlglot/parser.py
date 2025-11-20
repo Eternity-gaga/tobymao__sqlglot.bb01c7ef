@@ -869,10 +869,10 @@ class Parser(metaclass=_Parser):
 
         while line < token.line or col < token.col:
             if Tokenizer.WHITE_SPACE.get(self.sql[index]) == TokenType.BREAK:
+                col += 1
+            else:
                 line += 1
                 col = 1
-            else:
-                col += 1
             index += 1
 
         return index
