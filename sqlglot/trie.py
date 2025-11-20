@@ -3,6 +3,11 @@ import typing as t
 key = t.Sequence[t.Hashable]
 
 
+import typing as t
+
+key = t.Sequence[t.Hashable]
+
+
 def new_trie(keywords: t.Iterable[key]) -> t.Dict:
     """
     Creates a new trie out of a collection of keywords.
@@ -20,16 +25,52 @@ def new_trie(keywords: t.Iterable[key]) -> t.Dict:
     Returns:
         The trie corresponding to `keywords`.
     """
-    trie: t.Dict = {}
-
-    for key in keywords:
+    trie = {}
+    for keyword in keywords:
         current = trie
-
-        for char in key:
-            current = current.setdefault(char, {})
+        for char in keyword:
+            if char not in current:
+                current[char] = {}
+            current = current[char]
         current[0] = True
-
     return trie
+
+
+def in_trie(trie: t.Dict, key: key) -> t.Tuple[int, t.Dict]:
+    """
+    Checks whether a key is in a trie.
+
+    Examples:
+        >>> in_trie(new_trie(["cat"]), "bob")
+        (0, {'c': {'a': {'t': {0: True}}}})
+
+        >>> in_trie(new_trie(["cat"]), "ca")
+        (1, {'t': {0: True}})
+
+        >>> in_trie(new_trie(["cat"]), "cat")
+        (2, {0: True})
+
+    Args:
+        trie: the trie to be searched.
+        key: the target key.
+
+    Returns:
+        A pair `(value, subtrie)`, where `subtrie` is the sub-trie we get at the point where the search stops, and `value`
+        is either 0 (search was unsuccessful), 1 (`value` is a prefix of a keyword in `trie`) or 2 (`key is in `trie`).
+    """
+    if not key:
+        return (0, trie)
+
+    current = trie
+
+    for char in key:
+        if char not in current:
+            return (0, current)
+        current = current[char]
+
+    if 0 in current:
+        return (2, current)
+    return (1, current)
 
 
 def in_trie(trie: t.Dict, key: key) -> t.Tuple[int, t.Dict]:
