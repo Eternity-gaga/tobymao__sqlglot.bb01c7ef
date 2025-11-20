@@ -180,7 +180,8 @@ def floor(col: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(col, glotexp.Floor)
 
 
-def log10(col: ColumnOrName) -> Column:
+def log10(col: ColumnOrName) ->Column:
+    """Computes the base-10 logarithm of the given column"""
     return Column.invoke_expression_over_column(col, glotexp.Log10)
 
 
