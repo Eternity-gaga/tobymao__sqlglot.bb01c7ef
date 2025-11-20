@@ -2308,24 +2308,22 @@ class Select(Subqueryable):
 
 
 class Subquery(DerivedTable, Unionable):
-    arg_types = {
-        "this": True,
-        "alias": False,
-        "with": False,
-        **QUERY_MODIFIERS,
-    }
+    arg_types = {'this': True, 'alias': False, 'with': False, **QUERY_MODIFIERS}
 
     def unnest(self):
         """
-        Returns the first non subquery.
+        Returns the first non subquery by recursively unnesting until we hit a non-Paren expression.
         """
-        expression = self
-        while isinstance(expression, Subquery):
+        expression = self.this
+        while isinstance(expression, (Paren, Subquery)):
             expression = expression.this
         return expression
 
     @property
     def output_name(self):
+        """
+        Returns the alias name if this subquery is aliased, otherwise an empty string.
+        """
         return self.alias
 
 
