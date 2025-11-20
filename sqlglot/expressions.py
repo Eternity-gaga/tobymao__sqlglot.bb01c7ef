@@ -4092,8 +4092,24 @@ def to_interval(interval: str | Literal) -> Interval:
 
 
 @t.overload
-def to_table(sql_path: str | Table, **kwargs) -> Table:
-    ...
+def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
+    """
+    Create a table expression from a `[catalog].[schema].[table]` sql path. Catalog and schema are optional.
+    If a table is passed in then that table is returned.
+
+    Args:
+        sql_path: a `[catalog].[schema].[table]` string or Table instance.
+
+    Returns:
+        A table expression or None if None is passed in.
+    """
+    if sql_path is None or isinstance(sql_path, Table):
+        return sql_path
+    if not isinstance(sql_path, str):
+        raise ValueError(f"Invalid type provided for a table: {type(sql_path)}")
+
+    catalog, db, table_name = (to_identifier(x) for x in split_num_words(sql_path, ".", 3))
+    return Table(this=table_name, db=db, catalog=catalog, **kwargs)
 
 
 @t.overload
