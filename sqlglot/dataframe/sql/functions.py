@@ -611,7 +611,8 @@ def date_trunc(format: str, timestamp: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(timestamp, glotexp.TimestampTrunc, unit=lit(format))
 
 
-def next_day(col: ColumnOrName, dayOfWeek: str) -> Column:
+def next_day(col: ColumnOrName, dayOfWeek: str) ->Column:
+    """Returns the first date which is later than the value of the `col` column and matches the specified day of week."""
     return Column.invoke_anonymous_function(col, "NEXT_DAY", lit(dayOfWeek))
 
 
