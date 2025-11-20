@@ -2773,11 +2773,12 @@ class Alias(Expression):
 
 
 class Aliases(Expression):
-    arg_types = {"this": True, "expressions": True}
+    arg_types = {'this': True, 'expressions': True}
 
     @property
     def aliases(self):
-        return self.expressions
+        """TODO: Implement this function"""
+        pass
 
 
 class AtTimeZone(Expression):
