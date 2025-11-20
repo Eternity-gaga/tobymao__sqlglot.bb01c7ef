@@ -598,8 +598,6 @@ def to_date(col: ColumnOrName, format: t.Optional[str] = None) -> Column:
 
 
 def to_timestamp(col: ColumnOrName, format: t.Optional[str] = None) -> Column:
-    if format is not None:
-        return Column.invoke_anonymous_function(col, "TO_TIMESTAMP", lit(format))
     return Column.invoke_anonymous_function(col, "TO_TIMESTAMP")
 
 
