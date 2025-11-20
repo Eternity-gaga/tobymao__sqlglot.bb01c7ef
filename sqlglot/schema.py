@@ -111,15 +111,6 @@ class AbstractMappingSchema(t.Generic[T]):
 
         if value == 0:
             return None
-        elif value == 1:
-            possibilities = flatten_schema(trie, depth=dict_depth(trie) - 1)
-            if len(possibilities) == 1:
-                parts.extend(possibilities[0])
-            else:
-                message = ", ".join(".".join(parts) for parts in possibilities)
-                if raise_on_missing:
-                    raise SchemaError(f"Ambiguous mapping for {table}: {message}.")
-                return None
         return self._nested_get(parts, raise_on_missing=raise_on_missing)
 
     def _nested_get(
