@@ -458,7 +458,7 @@ class DataFrame:
         }
         all_columns = [
             column_value_mapping[name]
-            for name in {x.alias_or_name: None for x in join_columns + self_columns + other_columns}
+            for name in {x.alias_or_name: None for x in join_columns + other_columns}
         ]
         new_df = self.copy(
             expression=self.expression.join(
