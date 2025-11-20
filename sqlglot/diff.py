@@ -48,7 +48,6 @@ class Update:
 @dataclass(frozen=True)
 class Keep:
     """Indicates that an existing node hasn't been changed"""
-
     source: exp.Expression
     target: exp.Expression
 
