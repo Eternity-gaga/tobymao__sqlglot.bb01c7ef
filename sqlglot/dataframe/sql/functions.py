@@ -628,10 +628,6 @@ def from_unixtime(col: ColumnOrName, format: t.Optional[str] = None) -> Column:
 def unix_timestamp(
     timestamp: t.Optional[ColumnOrName] = None, format: t.Optional[str] = None
 ) -> Column:
-    if format is not None:
-        return Column.invoke_expression_over_column(
-            timestamp, glotexp.StrToUnix, format=lit(format)
-        )
     return Column.invoke_expression_over_column(timestamp, glotexp.StrToUnix)
 
 
