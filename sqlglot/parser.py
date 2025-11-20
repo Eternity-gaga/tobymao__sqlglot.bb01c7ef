@@ -3230,8 +3230,6 @@ class Parser(metaclass=_Parser):
             self._match_r_paren(aliases)
             return aliases
 
-        alias = self._parse_id_var(any_token)
-
         if alias:
             return self.expression(exp.Alias, this=this, alias=alias)
 
