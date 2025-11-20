@@ -1871,7 +1871,6 @@ class Parser(metaclass=_Parser):
 
     def _parse_table_parts(self, schema: bool = False) -> exp.Expression:
         catalog = None
-        db = None
         table = (not schema and self._parse_function()) or self._parse_id_var(any_token=False)
 
         while self._match(TokenType.DOT):
@@ -1880,7 +1879,6 @@ class Parser(metaclass=_Parser):
                 table = self.expression(exp.Dot, this=table, expression=self._parse_id_var())
             else:
                 catalog = db
-                db = table
                 table = self._parse_id_var()
 
         if not table:
