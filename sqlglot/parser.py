@@ -3206,11 +3206,11 @@ class Parser(metaclass=_Parser):
         self._match(TokenType.BETWEEN)
 
         return {
-            "value": (
+            "value": self._parse_bitwise()
+            or (
                 self._match_set((TokenType.UNBOUNDED, TokenType.CURRENT_ROW)) and self._prev.text
-            )
-            or self._parse_bitwise(),
-            "side": self._match_set((TokenType.PRECEDING, TokenType.FOLLOWING)) and self._prev.text,
+            ),
+            "side": self._prev.text and self._match_set((TokenType.PRECEDING, TokenType.FOLLOWING)),
         }
 
     def _parse_alias(
