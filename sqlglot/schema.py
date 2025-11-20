@@ -122,14 +122,29 @@ class AbstractMappingSchema(t.Generic[T]):
                 return None
         return self._nested_get(parts, raise_on_missing=raise_on_missing)
 
-    def _nested_get(
-        self, parts: t.Sequence[str], d: t.Optional[t.Dict] = None, raise_on_missing=True
-    ) -> t.Optional[t.Any]:
-        return _nested_get(
-            d or self.mapping,
-            *zip(self.supported_table_args, reversed(parts)),
-            raise_on_missing=raise_on_missing,
-        )
+    def _nested_get(self, parts: t.Sequence[str], d: t.Optional[t.Dict]=None,
+        raise_on_missing=True) ->t.Optional[t.Any]:
+        """Get a value from a nested dictionary using the given sequence of keys.
+    
+        Args:
+            parts: Sequence of keys to traverse the dictionary.
+            d: Dictionary to traverse. If None, uses self.mapping.
+            raise_on_missing: Whether to raise an error if a key is missing.
+        
+        Returns:
+            The value found at the path or None if not found and raise_on_missing is False.
+        
+        Raises:
+            SchemaError: If a key is missing and raise_on_missing is True.
+        """
+        current = self.mapping if d is None else d
+        for part in parts:
+            if part not in current:
+                if raise_on_missing:
+                    raise SchemaError(f"Unknown key: {part}")
+                return None
+            current = current[part]
+        return current
 
 
 class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
