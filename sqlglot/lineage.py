@@ -104,16 +104,16 @@ def lineage(
             source = scope.sources[table]
 
             if isinstance(source, Scope):
+                if table not in tables:
+                    tables[table] = Node(name=table, source=source, expression=source)
+                node.downstream.append(tables[table])
+            else:
                 to_node(
                     c.name,
                     scope=source,
                     scope_name=table,
                     upstream=node,
                 )
-            else:
-                if table not in tables:
-                    tables[table] = Node(name=table, source=source, expression=source)
-                node.downstream.append(tables[table])
 
         return node
 
