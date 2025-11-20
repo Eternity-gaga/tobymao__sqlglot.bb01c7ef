@@ -56,12 +56,10 @@ def if_sql(self: generator.Generator, expression: exp.If) -> str:
     return f"`IF`({expressions})"
 
 
-def _str_to_date(self: generator.Generator, expression: exp.StrToDate) -> str:
-    this = self.sql(expression, "this")
-    time_format = self.format_time(expression)
-    if time_format == Drill.date_format:
-        return f"CAST({this} AS DATE)"
-    return f"TO_DATE({this}, {time_format})"
+def _str_to_date(self: generator.Generator, expression: exp.StrToDate) ->str:
+    """Convert a string to a date using Drill's SQL syntax"""
+    time_format = self.format_time(expression) or Drill.date_format
+    return f"TO_DATE({self.sql(expression, 'this')}, {time_format})"
 
 
 class Drill(Dialect):
