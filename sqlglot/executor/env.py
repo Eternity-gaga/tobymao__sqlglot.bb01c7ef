@@ -82,14 +82,6 @@ def str_position(substr, this, position=None):
 
 @null_if_any("this")
 def substring(this, start=None, length=None):
-    if start is None:
-        return this
-    elif start == 0:
-        return ""
-    elif start < 0:
-        start = len(this) + start
-    else:
-        start -= 1
 
     end = None if length is None else start + length
 
