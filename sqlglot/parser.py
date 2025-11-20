@@ -2541,11 +2541,11 @@ class Parser(metaclass=_Parser):
             query = self._parse_select()
 
             if query:
-                expressions = [query]
-            else:
                 expressions = self._parse_csv(
                     lambda: self._parse_alias(self._parse_conjunction(), explicit=True)
                 )
+            else:
+                expressions = [query]
 
             this = seq_get(expressions, 0)
             self._parse_query_modifiers(this)
