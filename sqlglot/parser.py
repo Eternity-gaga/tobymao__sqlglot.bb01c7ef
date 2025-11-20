@@ -1293,7 +1293,6 @@ class Parser(metaclass=_Parser):
         table = self._parse_table(schema=True)
         options = []
         while self._match_texts(("INCLUDING", "EXCLUDING")):
-            this = self._prev.text.upper()
             id_var = self._parse_id_var()
 
             if not id_var:
