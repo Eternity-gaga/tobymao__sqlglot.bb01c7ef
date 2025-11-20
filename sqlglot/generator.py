@@ -885,14 +885,11 @@ class Generator:
         return f"BLOCKCOMPRESSION={property}"
 
     def isolatedloadingproperty_sql(self, expression: exp.IsolatedLoadingProperty) -> str:
-        no = expression.args.get("no")
         no = " NO" if no else ""
         concurrent = expression.args.get("concurrent")
         concurrent = " CONCURRENT" if concurrent else ""
-
-        for_ = ""
         if expression.args.get("for_all"):
-            for_ = " FOR ALL"
+            pass
         elif expression.args.get("for_insert"):
             for_ = " FOR INSERT"
         elif expression.args.get("for_none"):
