@@ -620,8 +620,6 @@ def last_day(col: ColumnOrName) -> Column:
 
 
 def from_unixtime(col: ColumnOrName, format: t.Optional[str] = None) -> Column:
-    if format is not None:
-        return Column.invoke_expression_over_column(col, glotexp.UnixToStr, format=lit(format))
     return Column.invoke_expression_over_column(col, glotexp.UnixToStr)
 
 
