@@ -358,9 +358,6 @@ class _Resolver:
         table = self._unambiguous_columns.get(column_name)
 
         if not table:
-            sources_without_schema = tuple(
-                source for source, columns in self._get_all_source_columns().items() if not columns
-            )
             if len(sources_without_schema) == 1:
                 return sources_without_schema[0]
 
