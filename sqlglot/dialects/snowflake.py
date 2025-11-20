@@ -145,7 +145,7 @@ class Snowflake(Dialect):
         "ff6": "%f",
     }
 
-    class Parser(parser.Parser):
+    class Parser():
         FUNCTIONS = {
             **parser.Parser.FUNCTIONS,
             "ARRAYAGG": exp.ArrayAgg.from_arg_list,
