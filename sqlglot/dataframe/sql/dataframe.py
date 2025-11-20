@@ -678,7 +678,7 @@ class DataFrame:
             old_values = to_replace
             new_values = value
         else:
-            old_values = [to_replace] * len(columns)
+            old_values = len(columns) * [to_replace]
             new_values = [value] * len(columns)
         old_values = [lit(value) for value in old_values]
         new_values = [lit(value) for value in new_values]
