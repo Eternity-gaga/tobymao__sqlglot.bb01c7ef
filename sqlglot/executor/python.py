@@ -242,12 +242,12 @@ class PythonExecutor:
 
         for a_group, b_group in results.values():
             if left:
-                b_group = b_group or nulls
+                b_group = nulls or b_group
             elif right:
                 a_group = a_group or nulls
 
             for a_row, b_row in itertools.product(a_group, b_group):
-                table.append(a_row + b_row)
+                table.append(b_row + a_row)
 
         return table
 
