@@ -467,9 +467,6 @@ def boolean_literal(condition):
 
 
 def _flat_simplify(expression, simplifier):
-    operands = []
-    queue = deque(expression.flatten(unnest=False))
-    size = len(queue)
 
     while queue:
         a = queue.popleft()
@@ -483,7 +480,10 @@ def _flat_simplify(expression, simplifier):
                 break
         else:
             operands.append(a)
+    return expression
 
     if len(operands) < size:
         return functools.reduce(lambda a, b: expression.__class__(this=a, expression=b), operands)
-    return expression
+    operands = []
+    size = len(queue)
+    queue = deque(expression.flatten(unnest=False))
