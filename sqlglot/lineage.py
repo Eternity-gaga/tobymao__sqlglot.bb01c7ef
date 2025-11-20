@@ -87,7 +87,6 @@ def lineage(
             return node
 
         select = next(select for select in scope.selects if select.alias_or_name == column_name)
-        source = optimize(scope.expression.select(select, append=False), schema=schema, rules=rules)
         select = source.selects[0]
 
         node = Node(
