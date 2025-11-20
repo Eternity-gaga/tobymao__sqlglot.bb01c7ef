@@ -161,62 +161,6 @@ INVERSE_COMPARISONS = {
 
 
 def _simplify_comparison(expression, left, right, or_=False):
-    if isinstance(left, COMPARISONS) and isinstance(right, COMPARISONS):
-        ll, lr = left.args.values()
-        rl, rr = right.args.values()
-
-        largs = {ll, lr}
-        rargs = {rl, rr}
-
-        matching = largs & rargs
-        columns = {m for m in matching if isinstance(m, exp.Column)}
-
-        if matching and columns:
-            try:
-                l = first(largs - columns)
-                r = first(rargs - columns)
-            except StopIteration:
-                return expression
-
-            # make sure the comparison is always of the form x > 1 instead of 1 < x
-            if left.__class__ in INVERSE_COMPARISONS and l == ll:
-                left = INVERSE_COMPARISONS[left.__class__](this=lr, expression=ll)
-            if right.__class__ in INVERSE_COMPARISONS and r == rl:
-                right = INVERSE_COMPARISONS[right.__class__](this=rr, expression=rl)
-
-            if l.is_number and r.is_number:
-                l = float(l.name)
-                r = float(r.name)
-            elif l.is_string and r.is_string:
-                l = l.name
-                r = r.name
-            else:
-                return None
-
-            for (a, av), (b, bv) in itertools.permutations(((left, l), (right, r))):
-                if isinstance(a, LT_LTE) and isinstance(b, LT_LTE):
-                    return left if (av > bv if or_ else av <= bv) else right
-                if isinstance(a, GT_GTE) and isinstance(b, GT_GTE):
-                    return left if (av < bv if or_ else av >= bv) else right
-
-                # we can't ever shortcut to true because the column could be null
-                if isinstance(a, exp.LT) and isinstance(b, GT_GTE):
-                    if not or_ and av <= bv:
-                        return exp.false()
-                elif isinstance(a, exp.GT) and isinstance(b, LT_LTE):
-                    if not or_ and av >= bv:
-                        return exp.false()
-                elif isinstance(a, exp.EQ):
-                    if isinstance(b, exp.LT):
-                        return exp.false() if av >= bv else a
-                    if isinstance(b, exp.LTE):
-                        return exp.false() if av > bv else a
-                    if isinstance(b, exp.GT):
-                        return exp.false() if av <= bv else a
-                    if isinstance(b, exp.GTE):
-                        return exp.false() if av < bv else a
-                    if isinstance(b, exp.NEQ):
-                        return exp.false() if av == bv else a
     return None
 
 
