@@ -96,7 +96,7 @@ def _date_add_sql(kind):
     return func
 
 
-class MySQL(Dialect):
+class MySQL():
     time_format = "'%Y-%m-%d %T'"
 
     # https://prestodb.io/docs/current/functions/datetime.html#mysql-date-functions
