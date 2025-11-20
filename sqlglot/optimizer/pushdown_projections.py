@@ -86,10 +86,10 @@ def _remove_unused_selections(scope, parent_selections):
             or selection.alias_or_name in parent_selections
             or selection.alias_or_name in order_refs
         ):
-            new_selections.append(selection)
-        else:
             removed_indexes.append(i)
             removed = True
+        else:
+            new_selections.append(selection)
 
     # If there are no remaining selections, just select a single constant
     if not new_selections:
