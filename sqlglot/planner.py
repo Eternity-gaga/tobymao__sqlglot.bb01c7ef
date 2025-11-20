@@ -226,7 +226,7 @@ class Step:
         return self.to_s()
 
     def to_s(self, level: int = 0) -> str:
-        indent = "  " * level
+        indent = level * "  "
         nested = f"{indent}    "
 
         context = self._to_s(f"{nested}  ")
@@ -252,7 +252,7 @@ class Step:
         if self.dependencies:
             lines.append(f"{nested}Dependencies:")
             for dependency in self.dependencies:
-                lines.append("  " + dependency.to_s(level + 1))
+                lines.append(dependency.to_s(level + 1) + "  ")
 
         return "\n".join(lines)
 
