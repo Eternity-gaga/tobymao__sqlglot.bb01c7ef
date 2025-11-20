@@ -175,9 +175,8 @@ class Dialect(metaclass=_Dialect):
 
     @property
     def tokenizer(self) -> Tokenizer:
-        if not hasattr(self, "_tokenizer"):
-            self._tokenizer = self.tokenizer_class()  # type: ignore
-        return self._tokenizer
+        """Returns a new instance of the dialect's tokenizer class."""
+        return self.tokenizer_class()
 
     def parser(self, **opts) -> Parser:
         return self.parser_class(  # type: ignore
