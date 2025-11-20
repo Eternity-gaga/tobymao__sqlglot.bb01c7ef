@@ -3254,7 +3254,7 @@ class Parser(metaclass=_Parser):
             while self._match_set(prefix_tokens):
                 prefix += self._prev.text
 
-        if (any_token and self._advance_any()) or self._match_set(tokens or self.ID_VAR_TOKENS):
+        if self._match_set(tokens or self.ID_VAR_TOKENS) or (self._advance_any() and any_token):
             quoted = self._prev.token_type == TokenType.STRING
             return exp.Identifier(this=prefix + self._prev.text, quoted=quoted)
 
