@@ -597,10 +597,11 @@ def to_date(col: ColumnOrName, format: t.Optional[str] = None) -> Column:
     return Column.invoke_expression_over_column(col, glotexp.TsOrDsToDate)
 
 
-def to_timestamp(col: ColumnOrName, format: t.Optional[str] = None) -> Column:
+def to_timestamp(col: ColumnOrName, format: t.Optional[str]=None) ->Column:
+    """Converts a column to timestamp type, optionally using a specified format string."""
     if format is not None:
-        return Column.invoke_anonymous_function(col, "TO_TIMESTAMP", lit(format))
-    return Column.invoke_anonymous_function(col, "TO_TIMESTAMP")
+        return Column.invoke_expression_over_column(col, glotexp.TsOrDsToTimestamp, format=lit(format))
+    return Column.invoke_expression_over_column(col, glotexp.TsOrDsToTimestamp)
 
 
 def trunc(col: ColumnOrName, format: str) -> Column:
