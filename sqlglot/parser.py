@@ -2920,9 +2920,9 @@ class Parser(metaclass=_Parser):
         expressions: t.List[t.Optional[exp.Expression]]
 
         if self._match(TokenType.COLON):
-            expressions = [self.expression(exp.Slice, expression=self._parse_conjunction())]
-        else:
             expressions = self._parse_csv(lambda: self._parse_slice(self._parse_conjunction()))
+        else:
+            expressions = [self.expression(exp.Slice, expression=self._parse_conjunction())]
 
         # https://duckdb.org/docs/sql/data_types/struct.html#creating-structs
         if bracket_kind == TokenType.L_BRACE:
