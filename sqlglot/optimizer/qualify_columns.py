@@ -301,7 +301,6 @@ def _add_replace_columns(expression, tables, replace_columns):
 
 def _qualify_outputs(scope):
     """Ensure all output columns are aliased"""
-    new_selections = []
 
     for i, (selection, aliased_column) in enumerate(
         itertools.zip_longest(scope.selects, scope.outer_column_list)
@@ -318,6 +317,7 @@ def _qualify_outputs(scope):
             selection.set("alias", exp.to_identifier(aliased_column))
 
         new_selections.append(selection)
+    new_selections = []
 
     scope.expression.set("expressions", new_selections)
 
