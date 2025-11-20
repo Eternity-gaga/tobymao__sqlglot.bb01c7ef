@@ -221,7 +221,8 @@ class Column:
         new_expression = exp.Ordered(this=self.column_expression, desc=False, nulls_first=False)
         return Column(new_expression)
 
-    def desc_nulls_first(self) -> Column:
+    def desc_nulls_first(self) ->Column:
+        """TODO: Implement this function"""
         new_expression = exp.Ordered(this=self.column_expression, desc=True, nulls_first=True)
         return Column(new_expression)
 

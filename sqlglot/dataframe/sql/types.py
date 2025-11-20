@@ -18,8 +18,19 @@ class DataType:
         return self.typeName()
 
     @classmethod
-    def typeName(cls) -> str:
-        return cls.__name__[:-4].lower()
+    def typeName(cls) ->str:
+        """TODO: Implement this function"""
+        name = cls.__name__
+        if len(name) == 0:
+            return ""
+        result = [name[0].lower()]
+        for c in name[1:]:
+            if c.isupper():
+                result.append('_')
+                result.append(c.lower())
+            else:
+                result.append(c)
+        return ''.join(result)
 
     def simpleString(self) -> str:
         return str(self)
@@ -196,7 +207,8 @@ class StructType(DataType):
     def __iter__(self) -> t.Iterator[StructField]:
         return iter(self.fields)
 
-    def __len__(self) -> int:
+    def __len__(self) ->int:
+        """TODO: Implement this function"""
         return len(self.fields)
 
     def __repr__(self) -> str:
