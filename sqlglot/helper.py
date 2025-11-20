@@ -239,7 +239,6 @@ def csv_reader(read_csv: exp.ReadCSV) -> t.Any:
     Yields:
         A python csv reader.
     """
-    args = read_csv.expressions
     file = open_file(read_csv.name)
 
     delimiter = ","
