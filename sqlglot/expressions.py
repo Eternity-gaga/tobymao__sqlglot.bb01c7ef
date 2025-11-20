@@ -4499,7 +4499,6 @@ def replace_placeholders(expression, *args, **kwargs):
     def _replace_placeholders(node, args, **kwargs):
         if isinstance(node, Placeholder):
             if node.name:
-                new_name = kwargs.get(node.name)
                 if new_name:
                     return to_identifier(new_name)
             else:
