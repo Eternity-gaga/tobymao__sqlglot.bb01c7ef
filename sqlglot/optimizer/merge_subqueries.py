@@ -229,17 +229,36 @@ def _merge_from(outer_scope, inner_scope, node_to_replace, alias):
         node_to_replace (exp.Subquery|exp.Table)
         alias (str)
     """
-    new_subquery = inner_scope.expression.args.get("from").expressions[0]
-    node_to_replace.replace(new_subquery)
-    for join_hint in outer_scope.join_hints:
-        tables = join_hint.find_all(exp.Table)
-        for table in tables:
-            if table.alias_or_name == node_to_replace.alias_or_name:
-                table.set("this", exp.to_identifier(new_subquery.alias_or_name))
-    outer_scope.remove_source(alias)
-    outer_scope.add_source(
-        new_subquery.alias_or_name, inner_scope.sources[new_subquery.alias_or_name]
-    )
+    inner_from = inner_scope.expression.args.get("from")
+    if not inner_from:
+        return
+
+    outer_from = outer_scope.expression.args.get("from")
+    if not outer_from:
+        outer_scope.expression.set("from", inner_from.copy())
+    else:
+        # Get the first table from the inner FROM clause
+        first_inner_table = inner_from.expressions[0]
+        
+        # Replace the node_to_replace with the first table from inner FROM
+        if isinstance(node_to_replace.parent, exp.From):
+            node_to_replace.replace(first_inner_table.copy())
+        else:  # It's in a JOIN
+            node_to_replace.parent.set("this", first_inner_table.copy())
+        
+        # Add the first table to outer scope sources
+        outer_scope.add_source(
+            first_inner_table.alias_or_name,
+            inner_scope.sources[first_inner_table.alias_or_name]
+        )
+        
+        # Add any remaining tables from inner FROM to outer FROM
+        for table in inner_from.expressions[1:]:
+            outer_from.append("expressions", table.copy())
+            outer_scope.add_source(
+                table.alias_or_name,
+                inner_scope.sources[table.alias_or_name]
+            )
 
 
 def _merge_joins(outer_scope, inner_scope, from_or_join):
