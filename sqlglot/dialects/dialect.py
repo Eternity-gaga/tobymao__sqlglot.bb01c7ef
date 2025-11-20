@@ -214,12 +214,11 @@ class Dialect(metaclass=_Dialect):
 DialectType = t.Union[str, Dialect, t.Type[Dialect], None]
 
 
-def rename_func(name: str) -> t.Callable[[Generator, exp.Expression], str]:
-    def _rename(self, expression):
-        args = flatten(expression.args.values())
-        return f"{self.normalize_func(name)}({self.format_args(*args)})"
-
-    return _rename
+def rename_func(name: str) ->t.Callable[[Generator, exp.Expression], str]:
+    """Returns a function that generates SQL by applying the given name to the expression."""
+    def func(self: Generator, expression: exp.Expression) -> str:
+        return f"{name}({self.format_args(expression.this)})"
+    return func
 
 
 def approx_count_distinct_sql(self: Generator, expression: exp.ApproxDistinct) -> str:
