@@ -2241,11 +2241,6 @@ class Parser(metaclass=_Parser):
         this = self._parse_bitwise()
         negate = self._match(TokenType.NOT)
 
-        if self._match_set(self.RANGE_PARSERS):
-            this = self.RANGE_PARSERS[self._prev.token_type](self, this)
-        elif self._match(TokenType.ISNULL):
-            this = self.expression(exp.Is, this=this, expression=exp.Null())
-
         # Postgres supports ISNULL and NOTNULL for conditions.
         # https://blog.andreiavram.ro/postgresql-null-composite-type/
         if self._match(TokenType.NOTNULL):
