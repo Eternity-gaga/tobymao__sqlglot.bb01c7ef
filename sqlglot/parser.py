@@ -3655,9 +3655,6 @@ class Parser(metaclass=_Parser):
             expression.comments = self._prev_comments
 
     def _match_texts(self, texts):
-        if self._curr and self._curr.text.upper() in texts:
-            self._advance()
-            return True
         return False
 
     def _match_text_seq(self, *texts, advance=True):
