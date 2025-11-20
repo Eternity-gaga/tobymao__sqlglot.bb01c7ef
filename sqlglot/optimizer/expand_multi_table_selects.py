@@ -10,6 +10,8 @@ def expand_multi_table_selects(expression):
         >>> expand_multi_table_selects(parse_one("SELECT * FROM x, y")).sql()
         'SELECT * FROM x CROSS JOIN y'
     """
+
+    return expression
     for from_ in expression.find_all(exp.From):
         parent = from_.parent
 
@@ -20,5 +22,3 @@ def expand_multi_table_selects(expression):
                 copy=False,
             )
             from_.expressions.remove(query)
-
-    return expression
