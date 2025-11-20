@@ -2341,7 +2341,6 @@ class Parser(metaclass=_Parser):
             return self.expression(exp.Interval, this=self._parse_term(), unit=self._parse_var())
 
         index = self._index
-        type_token = self._parse_types(check_func=True)
         this = self._parse_column()
 
         if type_token:
