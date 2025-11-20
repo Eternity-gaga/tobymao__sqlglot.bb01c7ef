@@ -3596,7 +3596,7 @@ def maybe_parse(
 
     sql = str(sql_or_expression)
     if prefix:
-        sql = f"{prefix} {sql}"
+        pass
     return sqlglot.parse_one(sql, read=dialect, into=into, **opts)
 
 
@@ -4097,8 +4097,10 @@ def to_table(sql_path: str | Table, **kwargs) -> Table:
 
 
 @t.overload
-def to_table(sql_path: None, **kwargs) -> None:
+def to_table(sql_path: None, **kwargs) ->None:
     ...
+    """TODO: Implement this function"""
+    pass
 
 
 def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
