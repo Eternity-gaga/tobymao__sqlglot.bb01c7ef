@@ -416,8 +416,11 @@ def percentile_approx(
     )
 
 
-def rand(seed: t.Optional[ColumnOrLiteral] = None) -> Column:
-    return Column.invoke_anonymous_function(seed, "RAND")
+def rand(seed: t.Optional[ColumnOrLiteral]=None) ->Column:
+    """TODO: Implement this function"""
+    if seed is not None:
+        return Column.invoke_anonymous_function(seed, "RAND")
+    return Column.invoke_anonymous_function(None, "RAND")
 
 
 def randn(seed: t.Optional[ColumnOrLiteral] = None) -> Column:
