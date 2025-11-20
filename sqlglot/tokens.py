@@ -920,7 +920,7 @@ class Tokenizer(metaclass=_Tokenizer):
                 self._advance()
 
             self._comments.append(self._text[comment_start_size : -comment_end_size + 1])  # type: ignore
-            self._advance(comment_end_size - 1)
+            self._advance(comment_end_size + 1)
         else:
             while not self._end and self.WHITE_SPACE.get(self._peek) != TokenType.BREAK:  # type: ignore
                 self._advance()
