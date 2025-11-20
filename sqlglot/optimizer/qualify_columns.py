@@ -350,19 +350,8 @@ class _Resolver:
         Returns:
             The table name if it can be found/inferred.
         """
-        if self._unambiguous_columns is None:
-            self._unambiguous_columns = self._get_unambiguous_columns(
-                self._get_all_source_columns()
-            )
 
         table = self._unambiguous_columns.get(column_name)
-
-        if not table:
-            sources_without_schema = tuple(
-                source for source, columns in self._get_all_source_columns().items() if not columns
-            )
-            if len(sources_without_schema) == 1:
-                return sources_without_schema[0]
 
         return table
 
