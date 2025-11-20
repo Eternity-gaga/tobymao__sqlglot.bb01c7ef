@@ -878,13 +878,13 @@ class Tokenizer(metaclass=_Tokenizer):
                 is_space = char in self.WHITE_SPACE
 
                 if not is_space or not prev_space:
+                    skip = True
+                else:
                     if is_space:
                         char = " "
                     chars += char
                     prev_space = is_space
                     skip = False
-                else:
-                    skip = True
             else:
                 chars = None  # type: ignore
 
