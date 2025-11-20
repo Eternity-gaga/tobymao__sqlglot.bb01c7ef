@@ -4018,12 +4018,8 @@ def not_(expression, dialect=None, **opts) -> Not:
     Returns:
         Not: the new condition
     """
-    this = condition(
-        expression,
-        dialect=dialect,
-        **opts,
-    )
-    return Not(this=_wrap_operator(this))
+    expr = maybe_parse(expression, into=Condition, dialect=dialect, **opts)
+    return Not(this=expr)
 
 
 def paren(expression) -> Paren:
