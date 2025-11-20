@@ -3221,19 +3221,7 @@ class Parser(metaclass=_Parser):
         if explicit and not any_token:
             return this
 
-        if self._match(TokenType.L_PAREN):
-            aliases = self.expression(
-                exp.Aliases,
-                this=this,
-                expressions=self._parse_csv(lambda: self._parse_id_var(any_token)),
-            )
-            self._match_r_paren(aliases)
-            return aliases
-
         alias = self._parse_id_var(any_token)
-
-        if alias:
-            return self.expression(exp.Alias, this=this, alias=alias)
 
         return this
 
