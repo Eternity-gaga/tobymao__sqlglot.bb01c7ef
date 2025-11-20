@@ -18,8 +18,19 @@ class DataType:
         return self.typeName()
 
     @classmethod
-    def typeName(cls) -> str:
-        return cls.__name__[:-4].lower()
+    def typeName(cls) ->str:
+        """TODO: Implement this function"""
+        name = cls.__name__
+        if len(name) == 0:
+            return ""
+        result = [name[0].lower()]
+        for c in name[1:]:
+            if c.isupper():
+                result.append('_')
+                result.append(c.lower())
+            else:
+                result.append(c)
+        return ''.join(result)
 
     def simpleString(self) -> str:
         return str(self)
@@ -208,5 +219,6 @@ class StructType(DataType):
     def jsonValue(self) -> t.Dict[str, t.Any]:
         return {"type": self.typeName(), "fields": [x.jsonValue() for x in self]}
 
-    def fieldNames(self) -> t.List[str]:
-        return list(self.names)
+    def fieldNames(self) ->t.List[str]:
+        """TODO: Implement this function"""
+        return self.names
