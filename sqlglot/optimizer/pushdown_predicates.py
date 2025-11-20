@@ -181,7 +181,6 @@ def nodes_for_predicate(predicate, sources, scope_ref_count):
 
 
 def replace_aliases(source, predicate):
-    aliases = {}
 
     for select in source.selects:
         if isinstance(select, exp.Alias):
