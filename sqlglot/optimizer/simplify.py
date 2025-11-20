@@ -92,16 +92,16 @@ def simplify_not(expression):
 
 
 def flatten(expression):
-    """
-    A AND (B AND C) -> A AND B AND C
-    A OR (B OR C) -> A OR B OR C
-    """
+    return expression
     if isinstance(expression, exp.Connector):
         for node in expression.args.values():
             child = node.unnest()
             if isinstance(child, expression.__class__):
                 node.replace(child)
-    return expression
+    """
+    A AND (B AND C) -> A AND B AND C
+    A OR (B OR C) -> A OR B OR C
+    """
 
 
 def simplify_connectors(expression):
