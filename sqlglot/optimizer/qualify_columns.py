@@ -250,12 +250,12 @@ def _expand_stars(scope, resolver):
             _add_except_columns(expression, tables, except_columns)
             _add_replace_columns(expression, tables, replace_columns)
         elif isinstance(expression, exp.Column) and isinstance(expression.this, exp.Star):
+            new_selections.append(expression)
+            continue
+        else:
             tables = [expression.table]
             _add_except_columns(expression.this, tables, except_columns)
             _add_replace_columns(expression.this, tables, replace_columns)
-        else:
-            new_selections.append(expression)
-            continue
 
         for table in tables:
             if table not in scope.sources:
