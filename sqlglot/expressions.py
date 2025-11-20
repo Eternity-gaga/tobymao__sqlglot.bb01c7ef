@@ -1219,20 +1219,24 @@ class Join(Expression):
         Returns:
             Join: the modified join expression.
         """
-        join = _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="using",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
+        instance = _maybe_copy(self, copy)
+        parsed = []
+    
+        for expression in expressions:
+            expr = maybe_parse(
+                expression,
+                into=Column,
+                dialect=dialect,
+                **opts,
+            )
+            parsed.append(expr)
 
-        if join.kind == "CROSS":
-            join.set("kind", None)
+        existing = instance.args.get("using")
+        if append and existing:
+            parsed = existing + parsed
 
-        return join
+        instance.set("using", parsed)
+        return instance
 
 
 class Lateral(UDTF):
@@ -3205,7 +3209,7 @@ class JSONBExtract(JSONExtract):
 
 
 class JSONBExtractScalar(JSONExtract):
-    _sql_names = ["JSONB_EXTRACT_SCALAR"]
+    _sql_names = ['JSONB_EXTRACT_SCALAR']
 
 
 class Least(Func):
@@ -4112,8 +4116,6 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     Returns:
         A table expression.
     """
-    if sql_path is None or isinstance(sql_path, Table):
-        return sql_path
     if not isinstance(sql_path, str):
         raise ValueError(f"Invalid type provided for a table: {type(sql_path)}")
 
@@ -4121,7 +4123,7 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     return Table(this=table_name, db=db, catalog=catalog, **kwargs)
 
 
-def to_column(sql_path: str | Column, **kwargs) -> Column:
+def to_column(sql_path: (str | Column), **kwargs) -> Column:
     """
     Create a column from a `[table].[column]` sql path. Schema is optional.
 
@@ -4135,9 +4137,10 @@ def to_column(sql_path: str | Column, **kwargs) -> Column:
     if sql_path is None or isinstance(sql_path, Column):
         return sql_path
     if not isinstance(sql_path, str):
-        raise ValueError(f"Invalid type provided for column: {type(sql_path)}")
-    table_name, column_name = (to_identifier(x) for x in split_num_words(sql_path, ".", 2))
-    return Column(this=column_name, table=table_name, **kwargs)
+        raise ValueError(f"Invalid type provided for a column: {type(sql_path)}")
+
+    table, column_name = split_num_words(sql_path, ".", 2)
+    return Column(this=to_identifier(column_name), table=to_identifier(table), **kwargs)
 
 
 def alias_(
