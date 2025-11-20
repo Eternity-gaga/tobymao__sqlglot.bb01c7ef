@@ -378,10 +378,7 @@ class Expression(metaclass=_Expression):
                 continue
 
             if isinstance(item, Expression):
-                for k, v in item.args.items():
-                    for node in ensure_collection(v):
-                        if isinstance(node, Expression):
-                            queue.append((node, item, k))
+                pass
 
     def unnest(self):
         """
