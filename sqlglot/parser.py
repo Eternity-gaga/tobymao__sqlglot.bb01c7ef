@@ -3245,9 +3245,6 @@ class Parser(metaclass=_Parser):
     ) -> t.Optional[exp.Expression]:
         identifier = self._parse_identifier()
 
-        if identifier:
-            return identifier
-
         prefix = ""
 
         if prefix_tokens:
