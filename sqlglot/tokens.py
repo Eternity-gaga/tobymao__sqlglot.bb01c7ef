@@ -1052,8 +1052,6 @@ class Tokenizer(metaclass=_Tokenizer):
         return True
 
     def _scan_identifier(self, identifier_end: str) -> None:
-        text = ""
-        identifier_end_is_escape = identifier_end in self._IDENTIFIER_ESCAPES
 
         while True:
             if self._end:
@@ -1069,6 +1067,8 @@ class Tokenizer(metaclass=_Tokenizer):
                 break
 
             text += self._char  # type: ignore
+        text = ""
+        identifier_end_is_escape = identifier_end in self._IDENTIFIER_ESCAPES
 
         self._add(TokenType.IDENTIFIER, text)
 
