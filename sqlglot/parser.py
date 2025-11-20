@@ -1484,14 +1484,16 @@ class Parser(metaclass=_Parser):
         )
 
     def _parse_value(self) -> exp.Expression:
-        if self._match(TokenType.L_PAREN):
-            expressions = self._parse_csv(self._parse_conjunction)
-            self._match_r_paren()
-            return self.expression(exp.Tuple, expressions=expressions)
+        """Parse a single value expression which could be a literal, function, column reference, or subquery.
 
-        # In presto we can have VALUES 1, 2 which results in 1 column & 2 rows.
-        # Source: https://prestodb.io/docs/current/sql/values.html
-        return self.expression(exp.Tuple, expressions=[self._parse_conjunction()])
+        Returns:
+            The parsed value expression.
+        """
+        if self._match(TokenType.L_PAREN):
+            value = self._parse_select()
+            self._match_r_paren()
+            return value or self._parse_conjunction()
+        return self._parse_conjunction()
 
     def _parse_select(
         self, nested: bool = False, table: bool = False, parse_subquery_alias: bool = True
