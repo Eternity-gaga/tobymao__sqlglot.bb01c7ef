@@ -43,58 +43,53 @@ class _Dialect(type):
 
     @classmethod
     def __getitem__(cls, key: str) -> t.Type[Dialect]:
-        return cls.classes[key]
+        """Get a dialect class by name.
+        
+        Args:
+            key: The name of the dialect to retrieve.
+            
+        Returns:
+            The dialect class.
+            
+        Raises:
+            KeyError: If the dialect is not found.
+        """
+        dialect = cls.classes.get(key.upper())
+        if not dialect:
+            raise KeyError(key)
+        return dialect
 
     @classmethod
-    def get(
-        cls, key: str, default: t.Optional[t.Type[Dialect]] = None
-    ) -> t.Optional[t.Type[Dialect]]:
-        return cls.classes.get(key, default)
+    def get(cls, key: str, default: t.Optional[t.Type[Dialect]] = None) -> t.Optional[t.Type[Dialect]]:
+        """Safely get a dialect class by name with a default fallback.
+        
+        Args:
+            key: The name of the dialect to retrieve.
+            default: The default value to return if the dialect is not found.
+            
+        Returns:
+            The dialect class if found, otherwise the default value.
+        """
+        try:
+            return cls[key]
+        except KeyError:
+            return default
 
     def __new__(cls, clsname, bases, attrs):
-        klass = super().__new__(cls, clsname, bases, attrs)
-        enum = Dialects.__members__.get(clsname.upper())
-        cls.classes[enum.value if enum is not None else clsname.lower()] = klass
-
-        klass.time_trie = new_trie(klass.time_mapping)
-        klass.inverse_time_mapping = {v: k for k, v in klass.time_mapping.items()}
-        klass.inverse_time_trie = new_trie(klass.inverse_time_mapping)
-
-        klass.tokenizer_class = getattr(klass, "Tokenizer", Tokenizer)
-        klass.parser_class = getattr(klass, "Parser", Parser)
-        klass.generator_class = getattr(klass, "Generator", Generator)
-
-        klass.quote_start, klass.quote_end = list(klass.tokenizer_class._QUOTES.items())[0]
-        klass.identifier_start, klass.identifier_end = list(
-            klass.tokenizer_class._IDENTIFIERS.items()
-        )[0]
-
-        if (
-            klass.tokenizer_class._BIT_STRINGS
-            and exp.BitString not in klass.generator_class.TRANSFORMS
-        ):
-            bs_start, bs_end = list(klass.tokenizer_class._BIT_STRINGS.items())[0]
-            klass.generator_class.TRANSFORMS[
-                exp.BitString
-            ] = lambda self, e: f"{bs_start}{int(self.sql(e, 'this')):b}{bs_end}"
-        if (
-            klass.tokenizer_class._HEX_STRINGS
-            and exp.HexString not in klass.generator_class.TRANSFORMS
-        ):
-            hs_start, hs_end = list(klass.tokenizer_class._HEX_STRINGS.items())[0]
-            klass.generator_class.TRANSFORMS[
-                exp.HexString
-            ] = lambda self, e: f"{hs_start}{int(self.sql(e, 'this')):X}{hs_end}"
-        if (
-            klass.tokenizer_class._BYTE_STRINGS
-            and exp.ByteString not in klass.generator_class.TRANSFORMS
-        ):
-            be_start, be_end = list(klass.tokenizer_class._BYTE_STRINGS.items())[0]
-            klass.generator_class.TRANSFORMS[
-                exp.ByteString
-            ] = lambda self, e: f"{be_start}{self.sql(e, 'this')}{be_end}"
-
-        return klass
+        """Create a new dialect class and register it in the classes dictionary.
+        
+        Args:
+            clsname: The name of the class being created.
+            bases: The base classes.
+            attrs: The attributes of the class being created.
+            
+        Returns:
+            The new dialect class.
+        """
+        new_class = super().__new__(cls, clsname, bases, attrs)
+        if clsname != "Dialect":
+            cls.classes[clsname.upper()] = new_class
+        return new_class
 
 
 class Dialect(metaclass=_Dialect):
