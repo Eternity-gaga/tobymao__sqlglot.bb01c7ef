@@ -379,8 +379,6 @@ class MySQL(Dialect):
                 return self._parse_set_transaction(global_=kind == "GLOBAL")
 
             left = self._parse_primary() or self._parse_id_var()
-            if not self._match(TokenType.EQ):
-                self.raise_error("Expected =")
             right = self._parse_statement() or self._parse_id_var()
 
             this = self.expression(
