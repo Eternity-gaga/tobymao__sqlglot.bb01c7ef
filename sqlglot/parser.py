@@ -2485,39 +2485,6 @@ class Parser(metaclass=_Parser):
             return self._parse_bracket(this)
         this = self._parse_bracket(this)
 
-        while self._match_set(self.COLUMN_OPERATORS):
-            op_token = self._prev.token_type
-            op = self.COLUMN_OPERATORS.get(op_token)
-
-            if op_token == TokenType.DCOLON:
-                field = self._parse_types()
-                if not field:
-                    self.raise_error("Expected type")
-            elif op:
-                self._advance()
-                value = self._prev.text
-                field = (
-                    exp.Literal.number(value)
-                    if self._prev.token_type == TokenType.NUMBER
-                    else exp.Literal.string(value)
-                )
-            else:
-                field = self._parse_star() or self._parse_function() or self._parse_id_var()
-
-            if isinstance(field, exp.Func):
-                # bigquery allows function calls like x.y.count(...)
-                # SAFE.SUBSTR(...)
-                # https://cloud.google.com/bigquery/docs/reference/standard-sql/functions-reference#function_call_rules
-                this = self._replace_columns_with_dots(this)
-
-            if op:
-                this = op(self, this, field)
-            elif isinstance(this, exp.Column) and not this.table:
-                this = self.expression(exp.Column, this=field, table=this.this)
-            else:
-                this = self.expression(exp.Dot, this=this, expression=field)
-            this = self._parse_bracket(this)
-
         return this
 
     def _parse_primary(self) -> t.Optional[exp.Expression]:
