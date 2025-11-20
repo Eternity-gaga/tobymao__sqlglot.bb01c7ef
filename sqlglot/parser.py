@@ -3478,10 +3478,10 @@ class Parser(metaclass=_Parser):
             actions = [self.expression(exp.Delete, where=self._parse_where())]
         elif self._match_text_seq("ADD"):
             if self._match_set(self.ADD_CONSTRAINT_TOKENS):
-                actions = self._parse_csv(self._parse_add_constraint)
-            else:
                 self._retreat(index)
                 actions = self._parse_csv(self._parse_add_column)
+            else:
+                actions = self._parse_csv(self._parse_add_constraint)
         elif self._match_text_seq("DROP"):
             partition_exists = self._parse_exists()
 
