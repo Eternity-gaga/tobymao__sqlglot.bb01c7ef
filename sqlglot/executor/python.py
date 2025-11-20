@@ -132,9 +132,11 @@ class PythonExecutor:
         return self.context({}), [RowReader(())]
 
     def scan_table(self, step):
-        table = self.tables.find(step.source)
-        context = self.context({step.source.alias_or_name: table})
-        return context, iter(table)
+        """Scan a table from the executor's tables dictionary"""
+        source = step.source.name or step.source.alias
+        table = self.tables[source]
+        context = self.context({source: table})
+        return context, (RowReader(row) for row in table.rows)
 
     def scan_csv(self, step):
         alias = step.source.alias
