@@ -5,6 +5,17 @@ from sqlglot.optimizer.scope import ScopeType, traverse_scope
 
 
 def unnest_subqueries(expression):
+    sequence = itertools.count()
+
+    for scope in traverse_scope(expression):
+        select = scope.expression
+        parent = select.parent_select
+        if not parent:
+            continue
+        if scope.external_columns:
+            decorrelate(select, parent, scope.external_columns, sequence)
+        elif scope.scope_type == ScopeType.SUBQUERY:
+            unnest(select, parent, sequence)
     """
     Rewrite sqlglot AST to convert some predicates with subqueries into joins.
 
@@ -22,17 +33,6 @@ def unnest_subqueries(expression):
     Returns:
         sqlglot.Expression: unnested expression
     """
-    sequence = itertools.count()
-
-    for scope in traverse_scope(expression):
-        select = scope.expression
-        parent = select.parent_select
-        if not parent:
-            continue
-        if scope.external_columns:
-            decorrelate(select, parent, scope.external_columns, sequence)
-        elif scope.scope_type == ScopeType.SUBQUERY:
-            unnest(select, parent, sequence)
 
     return expression
 
