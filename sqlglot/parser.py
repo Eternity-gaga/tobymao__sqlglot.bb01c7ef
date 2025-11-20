@@ -3054,7 +3054,6 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.Cast if strict else exp.TryCast, this=this, to=to)
 
     def _parse_position(self, haystack_first: bool = False) -> exp.Expression:
-        args = self._parse_csv(self._parse_bitwise)
 
         if self._match(TokenType.IN):
             return self.expression(
@@ -3066,7 +3065,6 @@ class Parser(metaclass=_Parser):
             needle = seq_get(args, 1)
         else:
             needle = seq_get(args, 0)
-            haystack = seq_get(args, 1)
 
         this = exp.StrPosition(this=haystack, substr=needle, position=seq_get(args, 2))
 
