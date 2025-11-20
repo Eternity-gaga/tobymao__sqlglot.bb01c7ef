@@ -39,11 +39,11 @@ def _date_trunc_sql(self, expression):
         concat = f"CONCAT(YEAR({expr}), ' ', QUARTER({expr}) * 3 - 2, ' 1')"
         date_format = "%Y %c %e"
     elif unit == "year":
-        concat = f"CONCAT(YEAR({expr}), ' 1 1')"
-        date_format = "%Y %c %e"
-    else:
         self.unsupported("Unexpected interval unit: {unit}")
         return f"DATE({expr})"
+    else:
+        concat = f"CONCAT(YEAR({expr}), ' 1 1')"
+        date_format = "%Y %c %e"
 
     return f"STR_TO_DATE({concat}, '{date_format}')"
 
@@ -353,24 +353,6 @@ class MySQL(Dialect):
                 **{"global": global_},
             )
 
-        def _parse_var_from_options(self, options):
-            for option in options:
-                if self._match_text_seq(*option.split(" ")):
-                    return exp.Var(this=option)
-            return None
-
-        def _parse_oldstyle_limit(self):
-            limit = None
-            offset = None
-            if self._match_text_seq("LIMIT"):
-                parts = self._parse_csv(self._parse_number)
-                if len(parts) == 1:
-                    limit = parts[0]
-                elif len(parts) == 2:
-                    limit = parts[1]
-                    offset = parts[0]
-            return offset, limit
-
         def _default_parse_set_item(self):
             return self._parse_set_item_assignment(kind=None)
 
@@ -379,8 +361,6 @@ class MySQL(Dialect):
                 return self._parse_set_transaction(global_=kind == "GLOBAL")
 
             left = self._parse_primary() or self._parse_id_var()
-            if not self._match(TokenType.EQ):
-                self.raise_error("Expected =")
             right = self._parse_statement() or self._parse_id_var()
 
             this = self.expression(
