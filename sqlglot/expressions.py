@@ -1183,15 +1183,6 @@ class Join(Expression):
         Returns:
             Join: the modified join expression.
         """
-        join = _apply_conjunction_builder(
-            *expressions,
-            instance=self,
-            arg="on",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
 
         if join.kind == "CROSS":
             join.set("kind", None)
