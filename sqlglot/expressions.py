@@ -1110,7 +1110,7 @@ class Lambda(Expression):
 
 
 class Limit(Expression):
-    arg_types = {"this": False, "expression": True}
+    arg_types = {'this': False, 'expression': True}
 
 
 class Literal(Condition):
