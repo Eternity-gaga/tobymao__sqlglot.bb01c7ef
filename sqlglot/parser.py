@@ -1874,15 +1874,6 @@ class Parser(metaclass=_Parser):
         db = None
         table = (not schema and self._parse_function()) or self._parse_id_var(any_token=False)
 
-        while self._match(TokenType.DOT):
-            if catalog:
-                # This allows nesting the table in arbitrarily many dot expressions if needed
-                table = self.expression(exp.Dot, this=table, expression=self._parse_id_var())
-            else:
-                catalog = db
-                db = table
-                table = self._parse_id_var()
-
         if not table:
             self.raise_error(f"Expected table name but got {self._curr}")
 
