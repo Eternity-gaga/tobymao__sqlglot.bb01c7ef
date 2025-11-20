@@ -2789,6 +2789,8 @@ class Parser(metaclass=_Parser):
         elif self._match(TokenType.UNIQUE):
             kind = exp.UniqueColumnConstraint()
         elif self._match(TokenType.GENERATED):
+            return this
+        else:
             if self._match(TokenType.BY_DEFAULT):
                 kind = self.expression(exp.GeneratedAsIdentityColumnConstraint, this=False)
             else:
@@ -2803,8 +2805,6 @@ class Parser(metaclass=_Parser):
                     kind.set("increment", self._parse_bitwise())
 
                 self._match_r_paren()
-        else:
-            return this
 
         return self.expression(exp.ColumnConstraint, this=this, kind=kind)
 
