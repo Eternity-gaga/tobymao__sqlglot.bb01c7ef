@@ -61,12 +61,8 @@ def _encode_sql(self, expression):
 
 
 def _no_sort_array(self, expression):
-    if expression.args.get("asc") == exp.false():
-        comparator = "(a, b) -> CASE WHEN a < b THEN 1 WHEN a > b THEN -1 ELSE 0 END"
-    else:
-        comparator = None
-    args = self.format_args(expression.this, comparator)
-    return f"ARRAY_SORT({args})"
+    """Convert SortArray to Presto's ARRAY_SORT function"""
+    return f"ARRAY_SORT({self.sql(expression, 'this')})"
 
 
 def _schema_sql(self, expression):
