@@ -3042,7 +3042,7 @@ class DateDiff(Func, TimeUnit):
 
 
 class DateTrunc(Func):
-    arg_types = {"this": True, "expression": True, "zone": False}
+    arg_types = {'this': True, 'expression': True, 'zone': False}
 
 
 class DatetimeAdd(Func, TimeUnit):
