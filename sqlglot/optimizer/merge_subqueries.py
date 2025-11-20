@@ -243,6 +243,14 @@ def _merge_from(outer_scope, inner_scope, node_to_replace, alias):
 
 
 def _merge_joins(outer_scope, inner_scope, from_or_join):
+
+    new_joins = []
+    for subquery in comma_joins:
+        new_joins.append(exp.Join(this=subquery, kind="CROSS"))
+        outer_scope.add_source(subquery.alias_or_name, inner_scope.sources[subquery.alias_or_name])
+    for join in joins:
+        new_joins.append(join)
+        outer_scope.add_source(join.alias_or_name, inner_scope.sources[join.alias_or_name])
     """
     Merge JOIN clauses of inner query into outer query.
 
@@ -252,16 +260,7 @@ def _merge_joins(outer_scope, inner_scope, from_or_join):
         from_or_join (exp.From|exp.Join)
     """
 
-    new_joins = []
-    comma_joins = inner_scope.expression.args.get("from").expressions[1:]
-    for subquery in comma_joins:
-        new_joins.append(exp.Join(this=subquery, kind="CROSS"))
-        outer_scope.add_source(subquery.alias_or_name, inner_scope.sources[subquery.alias_or_name])
-
     joins = inner_scope.expression.args.get("joins") or []
-    for join in joins:
-        new_joins.append(join)
-        outer_scope.add_source(join.alias_or_name, inner_scope.sources[join.alias_or_name])
 
     if new_joins:
         outer_joins = outer_scope.expression.args.get("joins", [])
@@ -274,6 +273,7 @@ def _merge_joins(outer_scope, inner_scope, from_or_join):
         outer_joins[position:position] = new_joins
 
         outer_scope.expression.set("joins", outer_joins)
+    comma_joins = inner_scope.expression.args.get("from").expressions[1:]
 
 
 def _merge_expressions(outer_scope, inner_scope, alias):
