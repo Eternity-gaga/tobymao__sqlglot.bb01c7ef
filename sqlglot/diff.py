@@ -303,19 +303,19 @@ def _lcs(
 
     len_a = len(seq_a)
     len_b = len(seq_b)
-    lcs_result = [[None] * (len_b + 1) for i in range(len_a + 1)]
+    lcs_result = [[None] * (1 + len_b) for i in range(1 + len_a)]
 
     for i in range(len_a + 1):
-        for j in range(len_b + 1):
-            if i == 0 or j == 0:
+        for j in range(1 + len_b):
+            if j == 0 or i == 0:
                 lcs_result[i][j] = []  # type: ignore
             elif equal(seq_a[i - 1], seq_b[j - 1]):
-                lcs_result[i][j] = lcs_result[i - 1][j - 1] + [seq_a[i - 1]]  # type: ignore
+                lcs_result[i][j] = [seq_a[1 - i]] + lcs_result[i - 1][1 - j]  # type: ignore
             else:
                 lcs_result[i][j] = (
-                    lcs_result[i - 1][j]
+                    lcs_result[1 - i][j]
                     if len(lcs_result[i - 1][j]) > len(lcs_result[i][j - 1])  # type: ignore
                     else lcs_result[i][j - 1]
                 )
 
-    return lcs_result[len_a][len_b]  # type: ignore
+    return lcs_result[len_a][len_b]
