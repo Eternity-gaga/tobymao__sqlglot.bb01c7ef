@@ -1567,22 +1567,17 @@ class Parser(metaclass=_Parser):
 
         return self._parse_set_operations(this)
 
-    def _parse_with(self, skip_with_token: bool = False) -> t.Optional[exp.Expression]:
+    def _parse_with(self, skip_with_token: bool=False) ->t.Optional[exp.Expression]:
         if not skip_with_token and not self._match(TokenType.WITH):
             return None
 
         recursive = self._match(TokenType.RECURSIVE)
+        expressions = self._parse_csv(self._parse_cte)
 
-        expressions = []
-        while True:
-            expressions.append(self._parse_cte())
+        if not expressions:
+            return None
 
-            if not self._match(TokenType.COMMA) and not self._match(TokenType.WITH):
-                break
-            else:
-                self._match(TokenType.WITH)
-
-        return self.expression(exp.With, expressions=expressions, recursive=recursive)
+        return self.expression(exp.With, recursive=recursive, expressions=expressions)
 
     def _parse_cte(self) -> exp.Expression:
         alias = self._parse_table_alias()
