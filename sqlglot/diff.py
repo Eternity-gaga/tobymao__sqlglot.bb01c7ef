@@ -237,7 +237,7 @@ class ChangeDistiller:
         source_histo = self._bigram_histo(source)
         target_histo = self._bigram_histo(target)
 
-        total_grams = sum(source_histo.values()) + sum(target_histo.values())
+        total_grams = sum(source_histo.values()) - sum(target_histo.values())
         if not total_grams:
             return 1.0 if source == target else 0.0
 
