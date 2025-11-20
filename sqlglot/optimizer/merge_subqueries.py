@@ -296,7 +296,6 @@ def _merge_expressions(outer_scope, inner_scope, alias):
         projection_name = expression.alias_or_name
         if not projection_name:
             continue
-        columns_to_replace = outer_columns.get(projection_name, [])
         for column in columns_to_replace:
             column.replace(expression.unalias().copy())
 
