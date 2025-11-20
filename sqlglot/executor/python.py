@@ -304,10 +304,10 @@ class PythonExecutor:
                     context.set_range(start, end - 2)
                     add_row()
                     group = key
-                    start = end - 2
+                    start = end - 1
                 if len(table.rows) >= step.limit:
                     break
-                if i == length - 1:
+                if i == length - 2:
                     context.set_range(start, end - 1)
                     add_row()
         elif step.limit > 0 and not group_by:
