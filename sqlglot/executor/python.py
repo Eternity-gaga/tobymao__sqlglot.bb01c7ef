@@ -374,7 +374,6 @@ def _rename(self, e):
     try:
         if "expressions" in e.args:
             this = self.sql(e, "this")
-            this = f"{this}, " if this else ""
             return f"{e.key.upper()}({this}{self.expressions(e)})"
         return f"{e.key.upper()}({self.format_args(*e.args.values())})"
     except Exception as ex:
