@@ -57,70 +57,33 @@ def _pop_table_column_aliases(derived_tables):
 
 
 def _expand_using(scope, resolver):
-    joins = list(scope.expression.find_all(exp.Join))
-    names = {join.this.alias for join in joins}
-    ordered = [key for key in scope.selected_sources if key not in names]
-
-    # Mapping of automatically joined column names to source names
-    column_tables = {}
-
-    for join in joins:
+    """Expand JOIN USING clauses into explicit equality conditions.
+    
+    Args:
+        scope (Scope): The current scope being processed
+        resolver (_Resolver): The column resolver helper
+    """
+    for join in scope.expression.find_all(exp.Join):
         using = join.args.get("using")
-
         if not using:
             continue
-
-        join_table = join.this.alias_or_name
-
-        columns = {}
-
-        for k in scope.selected_sources:
-            if k in ordered:
-                for column in resolver.get_source_columns(k):
-                    if column not in columns:
-                        columns[column] = k
-
-        ordered.append(join_table)
-        join_columns = resolver.get_source_columns(join_table)
+            
         conditions = []
-
-        for identifier in using:
-            identifier = identifier.name
-            table = columns.get(identifier)
-
-            if not table or identifier not in join_columns:
-                raise OptimizeError(f"Cannot automatically join: {identifier}")
-
-            conditions.append(
-                exp.condition(
-                    exp.EQ(
-                        this=exp.column(identifier, table=table),
-                        expression=exp.column(identifier, table=join_table),
-                    )
-                )
-            )
-
-            tables = column_tables.setdefault(identifier, [])
-            if table not in tables:
-                tables.append(table)
-            if join_table not in tables:
-                tables.append(join_table)
-
-        join.args.pop("using")
-        join.set("on", exp.and_(*conditions))
-
-    if column_tables:
-        for column in scope.columns:
-            if not column.table and column.name in column_tables:
-                tables = column_tables[column.name]
-                coalesce = [exp.column(column.name, table=table) for table in tables]
-                replacement = exp.Coalesce(this=coalesce[0], expressions=coalesce[1:])
-
-                # Ensure selects keep their output name
-                if isinstance(column.parent, exp.Select):
-                    replacement = exp.alias_(replacement, alias=column.name)
-
-                scope.replace(column, replacement)
+        for column in using.expressions:
+            column_name = column.name
+            left_table = join.left.alias_or_name
+            right_table = join.this.alias_or_name
+            
+            left_column = exp.column(column_name, table=left_table)
+            right_column = exp.column(column_name, table=right_table)
+            conditions.append(exp.eq(left_column, right_column))
+            
+        if conditions:
+            on = join.args.get("on")
+            if on:
+                conditions.insert(0, on.this)
+            join.set("on", exp.and_(*conditions))
+            join.args.pop("using")
 
 
 def _expand_group_by(scope, resolver):
