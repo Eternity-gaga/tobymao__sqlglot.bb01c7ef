@@ -582,11 +582,10 @@ class DataFrame:
         thresh: t.Optional[int] = None,
         subset: t.Optional[t.Union[str, t.Tuple[str, ...], t.List[str]]] = None,
     ) -> DataFrame:
-        minimum_non_null = thresh or 0  # will be determined later if thresh is null
         new_df = self.copy()
         all_columns = self._get_outer_select_columns(new_df.expression)
         if subset:
-            null_check_columns = self._ensure_and_normalize_cols(subset)
+            pass
         else:
             null_check_columns = all_columns
         if thresh is None:
