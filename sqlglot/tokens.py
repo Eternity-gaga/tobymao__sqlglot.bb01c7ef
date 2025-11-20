@@ -949,7 +949,6 @@ class Tokenizer(metaclass=_Tokenizer):
             if self._peek.isdigit():  # type: ignore
                 self._advance()
             elif self._peek == "." and not decimal:
-                decimal = True
                 self._advance()
             elif self._peek in ("-", "+") and scientific == 1:
                 scientific += 1
@@ -964,8 +963,6 @@ class Tokenizer(metaclass=_Tokenizer):
                 while self._peek.strip() and self._peek not in self.SINGLE_TOKENS:  # type: ignore
                     literal.append(self._peek.upper())  # type: ignore
                     self._advance()
-
-                literal = "".join(literal)  # type: ignore
                 token_type = self.KEYWORDS.get(self.NUMERIC_LITERALS.get(literal))  # type: ignore
 
                 if token_type:
