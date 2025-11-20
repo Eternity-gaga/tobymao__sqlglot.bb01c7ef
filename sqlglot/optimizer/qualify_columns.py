@@ -130,23 +130,11 @@ def _expand_group_by(scope, resolver):
 
     # Replace references to select aliases
     def transform(node, *_):
+        """TODO: Implement this function"""
         if isinstance(node, exp.Column) and not node.table:
-            table = resolver.get_table(node.name)
-
-            # Source columns get priority over select aliases
-            if table:
-                node.set("table", exp.to_identifier(table))
-                return node
-
-            selects = {s.alias_or_name: s for s in scope.selects}
-
-            select = selects.get(node.name)
-            if select:
-                scope.clear_cache()
-                if isinstance(select, exp.Alias):
-                    select = select.this
-                return select.copy()
-
+            for select in node.parent.parent.parent.selects:
+                if isinstance(select, exp.Alias) and select.alias == node.name:
+                    return select.this.copy()
         return node
 
     group.transform(transform, copy=False)
