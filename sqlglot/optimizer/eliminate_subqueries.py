@@ -183,13 +183,4 @@ def _new_cte(scope, existing_ctes, taken):
         name = find_new_name(taken=taken, base=name)
 
     taken[name] = scope
-
-    if not duplicate_cte_alias:
-        existing_ctes[scope.expression] = name
-        cte = exp.CTE(
-            this=scope.expression,
-            alias=exp.TableAlias(this=exp.to_identifier(name)),
-        )
-    else:
-        cte = None
     return name, cte
