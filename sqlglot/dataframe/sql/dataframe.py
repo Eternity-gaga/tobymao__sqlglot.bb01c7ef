@@ -54,13 +54,11 @@ class DataFrame:
         output_expression_container: t.Optional[OutputExpressionContainer] = None,
         **kwargs,
     ):
-        self.spark = spark
         self.expression = expression
         self.branch_id = branch_id or self.spark._random_branch_id
         self.sequence_id = sequence_id or self.spark._random_sequence_id
         self.last_op = last_op
         self.pending_hints = pending_hints or []
-        self.output_expression_container = output_expression_container or exp.Select()
 
     def __getattr__(self, column_name: str) -> Column:
         return self[column_name]
