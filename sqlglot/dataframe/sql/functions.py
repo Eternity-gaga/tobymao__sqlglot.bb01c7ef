@@ -203,6 +203,7 @@ def rint(col: ColumnOrName) -> Column:
 
 
 def sec(col: ColumnOrName) -> Column:
+    """Returns the secant of the given column"""
     return Column.invoke_anonymous_function(col, "SEC")
 
 
