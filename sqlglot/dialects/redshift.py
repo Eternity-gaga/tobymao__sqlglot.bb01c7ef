@@ -53,7 +53,7 @@ class Redshift(Postgres):
             "VARBYTE": TokenType.VARBINARY,
         }
 
-    class Generator(Postgres.Generator):
+    class Generator():
         TYPE_MAPPING = {
             **Postgres.Generator.TYPE_MAPPING,  # type: ignore
             exp.DataType.Type.BINARY: "VARBYTE",
