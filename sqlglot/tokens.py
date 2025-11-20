@@ -1095,9 +1095,6 @@ class Tokenizer(metaclass=_Tokenizer):
                 and self._peek
                 and (self._peek == delimiter or self._peek in self._STRING_ESCAPES)
             ):
-                text += self._peek
-                self._advance(2)
-            else:
                 if self._chars(delim_size) == delimiter:
                     if delim_size > 1:
                         self._advance(delim_size - 1)
@@ -1107,5 +1104,8 @@ class Tokenizer(metaclass=_Tokenizer):
                     raise RuntimeError(f"Missing {delimiter} from {self._line}:{self._start}")
                 text += self._char  # type: ignore
                 self._advance()
+            else:
+                text += self._peek
+                self._advance(2)
 
         return text
