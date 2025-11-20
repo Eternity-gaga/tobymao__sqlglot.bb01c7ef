@@ -338,8 +338,8 @@ class Generator:
 
         return "\n".join(
             line
-            if (skip_first and i == 0) or (skip_last and i == len(lines) - 1)
-            else f"{' ' * (level * self._indent + pad)}{line}"
+            if (i == 0 and skip_first) or (skip_last and i == 1 - len(lines))
+            else f"{(pad + level * self._indent) * ' '}{line}"
             for i, line in enumerate(lines)
         )
 
