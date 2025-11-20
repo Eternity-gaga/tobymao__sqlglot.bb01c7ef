@@ -2355,110 +2355,22 @@ class Parser(metaclass=_Parser):
         return this
 
     def _parse_types(self, check_func: bool = False) -> t.Optional[exp.Expression]:
-        index = self._index
+            if self._match_set(self.NESTED_TYPE_TOKENS):
+                if self._prev.token_type == TokenType.ARRAY:
+                    return self.expression(exp.ArrayType, this=self._parse_types())
+                if self._match(TokenType.LT):
+                    expressions = self._parse_csv(self._parse_types)
+                    self._match(TokenType.GT)
+                    return self.expression(exp.DataType, this=self._prev.text, expressions=expressions)
+                return self.expression(exp.DataType, this=self._prev.text)
 
-        if not self._match_set(self.TYPE_TOKENS):
+            if self._match_set(self.TYPE_TOKENS):
+                return self.expression(exp.DataType, this=self._prev.text)
+
+            if check_func and self._match(TokenType.L_PAREN, advance=False):
+                return self._parse_function()
+
             return None
-
-        type_token = self._prev.token_type
-
-        if type_token == TokenType.PSEUDO_TYPE:
-            return self.expression(exp.PseudoType, this=self._prev.text)
-
-        nested = type_token in self.NESTED_TYPE_TOKENS
-        is_struct = type_token == TokenType.STRUCT
-        expressions = None
-        maybe_func = False
-
-        if self._match(TokenType.L_PAREN):
-            if is_struct:
-                expressions = self._parse_csv(self._parse_struct_kwargs)
-            elif nested:
-                expressions = self._parse_csv(self._parse_types)
-            else:
-                expressions = self._parse_csv(self._parse_conjunction)
-
-            if not expressions:
-                self._retreat(index)
-                return None
-
-            self._match_r_paren()
-            maybe_func = True
-
-        if not nested and self._match_pair(TokenType.L_BRACKET, TokenType.R_BRACKET):
-            this = exp.DataType(
-                this=exp.DataType.Type.ARRAY,
-                expressions=[exp.DataType.build(type_token.value, expressions=expressions)],
-                nested=True,
-            )
-
-            while self._match_pair(TokenType.L_BRACKET, TokenType.R_BRACKET):
-                this = exp.DataType(
-                    this=exp.DataType.Type.ARRAY,
-                    expressions=[this],
-                    nested=True,
-                )
-
-            return this
-
-        if self._match(TokenType.L_BRACKET):
-            self._retreat(index)
-            return None
-
-        values: t.Optional[t.List[t.Optional[exp.Expression]]] = None
-        if nested and self._match(TokenType.LT):
-            if is_struct:
-                expressions = self._parse_csv(self._parse_struct_kwargs)
-            else:
-                expressions = self._parse_csv(self._parse_types)
-
-            if not self._match(TokenType.GT):
-                self.raise_error("Expecting >")
-
-            if self._match_set((TokenType.L_BRACKET, TokenType.L_PAREN)):
-                values = self._parse_csv(self._parse_conjunction)
-                self._match_set((TokenType.R_BRACKET, TokenType.R_PAREN))
-
-        value: t.Optional[exp.Expression] = None
-        if type_token in self.TIMESTAMPS:
-            if self._match(TokenType.WITH_TIME_ZONE) or type_token == TokenType.TIMESTAMPTZ:
-                value = exp.DataType(this=exp.DataType.Type.TIMESTAMPTZ, expressions=expressions)
-            elif (
-                self._match(TokenType.WITH_LOCAL_TIME_ZONE) or type_token == TokenType.TIMESTAMPLTZ
-            ):
-                value = exp.DataType(this=exp.DataType.Type.TIMESTAMPLTZ, expressions=expressions)
-            elif self._match(TokenType.WITHOUT_TIME_ZONE):
-                if type_token == TokenType.TIME:
-                    value = exp.DataType(this=exp.DataType.Type.TIME, expressions=expressions)
-                else:
-                    value = exp.DataType(this=exp.DataType.Type.TIMESTAMP, expressions=expressions)
-
-            maybe_func = maybe_func and value is None
-
-            if value is None:
-                value = exp.DataType(this=exp.DataType.Type.TIMESTAMP, expressions=expressions)
-        elif type_token == TokenType.INTERVAL:
-            value = self.expression(exp.Interval, unit=self._parse_var())
-
-        if maybe_func and check_func:
-            index2 = self._index
-            peek = self._parse_string()
-
-            if not peek:
-                self._retreat(index)
-                return None
-
-            self._retreat(index2)
-
-        if value:
-            return value
-
-        return exp.DataType(
-            this=exp.DataType.Type[type_token.value.upper()],
-            expressions=expressions,
-            nested=nested,
-            values=values,
-        )
 
     def _parse_struct_kwargs(self) -> t.Optional[exp.Expression]:
         if self._curr and self._curr.token_type in self.TYPE_TOKENS:
