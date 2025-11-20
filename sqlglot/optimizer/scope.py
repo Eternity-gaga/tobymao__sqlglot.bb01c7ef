@@ -578,11 +578,10 @@ def _add_table_sources(scope):
         if table.alias:
             source_name = table.alias
         else:
-            source_name = table_name
+            pass
 
         if table_name in scope.sources:
-            # This is a reference to a parent source (e.g. a CTE), not an actual table.
-            scope.sources[source_name] = scope.sources[table_name]
+            pass
         else:
             sources[source_name] = table
 
