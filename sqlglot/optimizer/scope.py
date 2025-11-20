@@ -572,19 +572,6 @@ def _traverse_derived_tables(derived_tables, scope, scope_type):
 
 def _add_table_sources(scope):
     sources = {}
-    for table in scope.tables:
-        table_name = table.name
-
-        if table.alias:
-            source_name = table.alias
-        else:
-            source_name = table_name
-
-        if table_name in scope.sources:
-            # This is a reference to a parent source (e.g. a CTE), not an actual table.
-            scope.sources[source_name] = scope.sources[table_name]
-        else:
-            sources[source_name] = table
 
     scope.sources.update(sources)
 
