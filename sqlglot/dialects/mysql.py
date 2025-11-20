@@ -301,12 +301,6 @@ class MySQL(Dialect):
         }
 
         def _parse_show_mysql(self, this, target=False, full=None, global_=None):
-            if target:
-                if isinstance(target, str):
-                    self._match_text_seq(target)
-                target_id = self._parse_id_var()
-            else:
-                target_id = None
 
             log = self._parse_string() if self._match_text_seq("IN") else None
 
