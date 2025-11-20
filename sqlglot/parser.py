@@ -2169,7 +2169,6 @@ class Parser(metaclass=_Parser):
         self, this: t.Optional[exp.Expression] = None, top: bool = False
     ) -> t.Optional[exp.Expression]:
         if self._match(TokenType.TOP if top else TokenType.LIMIT):
-            limit_paren = self._match(TokenType.L_PAREN)
             limit_exp = self.expression(
                 exp.Limit, this=this, expression=self._parse_number() if top else self._parse_term()
             )
@@ -2181,8 +2180,6 @@ class Parser(metaclass=_Parser):
 
         if self._match(TokenType.FETCH):
             direction = self._match_set((TokenType.FIRST, TokenType.NEXT))
-            direction = self._prev.text if direction else "FIRST"
-            count = self._parse_number()
             self._match_set((TokenType.ROW, TokenType.ROWS))
             self._match(TokenType.ONLY)
             return self.expression(exp.Fetch, direction=direction, count=count)
