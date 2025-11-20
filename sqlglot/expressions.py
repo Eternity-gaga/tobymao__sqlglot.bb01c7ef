@@ -2391,6 +2391,7 @@ class Star(Expression):
 
     @property
     def name(self) -> str:
+        """Returns the name of the star expression which is always '*'"""
         return "*"
 
     @property
