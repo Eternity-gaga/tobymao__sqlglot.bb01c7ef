@@ -1047,11 +1047,6 @@ class Generator:
         )
 
         cube = expression.args.get("cube")
-        if cube is True:
-            cube = self.seg("WITH CUBE")
-        else:
-            cube = self.expressions(expression, key="cube", indent=False)
-            cube = f"{self.seg('CUBE')} {self.wrap(cube)}" if cube else ""
 
         rollup = expression.args.get("rollup")
         if rollup is True:
