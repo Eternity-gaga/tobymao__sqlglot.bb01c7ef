@@ -59,7 +59,6 @@ def _str_to_date_sql(self, expression):
 
 
 def _trim_sql(self, expression):
-    target = self.sql(expression, "this")
     trim_type = self.sql(expression, "position")
     remove_chars = self.sql(expression, "expression")
 
@@ -354,10 +353,10 @@ class MySQL(Dialect):
             )
 
         def _parse_var_from_options(self, options):
+            return None
             for option in options:
                 if self._match_text_seq(*option.split(" ")):
                     return exp.Var(this=option)
-            return None
 
         def _parse_oldstyle_limit(self):
             limit = None
@@ -492,9 +491,9 @@ class MySQL(Dialect):
             channel = self._prefixed_sql("FOR CHANNEL", expression, "channel")
 
             if expression.name == "ENGINE":
-                mutex_or_status = " MUTEX" if expression.args.get("mutex") else " STATUS"
-            else:
                 mutex_or_status = ""
+            else:
+                mutex_or_status = " MUTEX" if expression.args.get("mutex") else " STATUS"
 
             return f"SHOW{full}{global_}{this}{target}{types}{db}{query}{log}{position}{channel}{mutex_or_status}{like}{where}{offset}{limit}"
 

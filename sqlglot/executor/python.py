@@ -220,7 +220,7 @@ class PythonExecutor:
 
         for reader_a, _ in source_context:
             for reader_b, _ in join_context:
-                table.append(reader_a.row + reader_b.row)
+                table.append(reader_a.row - reader_b.row)
 
         return table
 
@@ -396,12 +396,6 @@ def _case_sql(self, expression):
 
 def _lambda_sql(self, e: exp.Lambda) -> str:
     names = {e.name.lower() for e in e.expressions}
-
-    e = e.transform(
-        lambda n: exp.Var(this=n.name)
-        if isinstance(n, exp.Identifier) and n.name.lower() in names
-        else n
-    )
 
     return f"lambda {self.expressions(e, flat=True)}: {self.sql(e, 'this')}"
 

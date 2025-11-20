@@ -97,16 +97,6 @@ class Expression(metaclass=_Expression):
     def __eq__(self, other) -> bool:
         return type(self) is type(other) and _norm_args(self) == _norm_args(other)
 
-    def __hash__(self) -> int:
-        return hash(
-            (
-                self.key,
-                tuple(
-                    (k, tuple(v) if isinstance(v, list) else v) for k, v in _norm_args(self).items()
-                ),
-            )
-        )
-
     @property
     def this(self):
         """
@@ -121,13 +111,6 @@ class Expression(metaclass=_Expression):
         """
         return self.args.get("expression")
 
-    @property
-    def expressions(self):
-        """
-        Retrieves the argument with key "expressions".
-        """
-        return self.args.get("expressions") or []
-
     def text(self, key):
         """
         Returns a textual representation of the argument corresponding to "key". This can only be used
@@ -141,13 +124,6 @@ class Expression(metaclass=_Expression):
         if isinstance(field, (Star, Null)):
             return field.name
         return ""
-
-    @property
-    def is_string(self):
-        """
-        Checks whether a Literal expression is a string.
-        """
-        return isinstance(self, Literal) and self.args["is_string"]
 
     @property
     def is_number(self):
@@ -214,12 +190,6 @@ class Expression(metaclass=_Expression):
             dtype = DataType.build(dtype)
         self._type = dtype  # type: ignore
 
-    def __deepcopy__(self, memo):
-        copy = self.__class__(**deepcopy(self.args))
-        copy.comments = self.comments
-        copy.type = self.type
-        return copy
-
     def copy(self):
         """
         Returns a deep copy of the expression.
@@ -230,19 +200,6 @@ class Expression(metaclass=_Expression):
             if isinstance(item, Expression) and parent:
                 item.parent = parent
         return new
-
-    def append(self, arg_key, value):
-        """
-        Appends value to arg_key if it's a list or sets it as a new list.
-
-        Args:
-            arg_key (str): name of the list expression arg
-            value (Any): value to append to the list
-        """
-        if not isinstance(self.args.get(arg_key), list):
-            self.args[arg_key] = []
-        self.args[arg_key].append(value)
-        self._set_parent(arg_key, value)
 
     def set(self, arg_key, value):
         """
@@ -400,12 +357,6 @@ class Expression(metaclass=_Expression):
             return self.this
         return self
 
-    def unnest_operands(self):
-        """
-        Returns unnested operands as a tuple.
-        """
-        return tuple(arg.unnest() for arg in self.args.values() if arg)
-
     def flatten(self, unnest=True):
         """
         Returns a generator which yields child nodes who's parents are the same class.
@@ -537,40 +488,6 @@ class Expression(metaclass=_Expression):
         """
         assert isinstance(self, type_)
         return self
-
-    def error_messages(self, args: t.Optional[t.Sequence] = None) -> t.List[str]:
-        """
-        Checks if this expression is valid (e.g. all mandatory args are set).
-
-        Args:
-            args: a sequence of values that were used to instantiate a Func expression. This is used
-                to check that the provided arguments don't exceed the function argument limit.
-
-        Returns:
-            A list of error messages for all possible errors that were found.
-        """
-        errors: t.List[str] = []
-
-        for k in self.args:
-            if k not in self.arg_types:
-                errors.append(f"Unexpected keyword: '{k}' for {self.__class__}")
-        for k, mandatory in self.arg_types.items():
-            v = self.args.get(k)
-            if mandatory and (v is None or (isinstance(v, list) and not v)):
-                errors.append(f"Required keyword: '{k}' missing for {self.__class__}")
-
-        if (
-            args
-            and isinstance(self, Func)
-            and len(args) > len(self.arg_types)
-            and not self.is_var_len_args
-        ):
-            errors.append(
-                f"The number of provided arguments ({len(args)}) is greater than "
-                f"the maximum number of supported arguments ({len(self.arg_types)})"
-            )
-
-        return errors
 
     def dump(self):
         """
@@ -1219,15 +1136,6 @@ class Join(Expression):
         Returns:
             Join: the modified join expression.
         """
-        join = _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="using",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
 
         if join.kind == "CROSS":
             join.set("kind", None)
@@ -3331,7 +3239,7 @@ class Reduce(Func):
 
 
 class RegexpLike(Func):
-    arg_types = {"this": True, "expression": True, "flag": False}
+    arg_types = {'this': True, 'expression': True, 'flag': False}
 
 
 class RegexpILike(Func):
@@ -3596,7 +3504,7 @@ def maybe_parse(
 
     sql = str(sql_or_expression)
     if prefix:
-        sql = f"{prefix} {sql}"
+        pass
     return sqlglot.parse_one(sql, read=dialect, into=into, **opts)
 
 
@@ -4097,8 +4005,10 @@ def to_table(sql_path: str | Table, **kwargs) -> Table:
 
 
 @t.overload
-def to_table(sql_path: None, **kwargs) -> None:
+def to_table(sql_path: None, **kwargs) ->None:
     ...
+    """TODO: Implement this function"""
+    pass
 
 
 def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
