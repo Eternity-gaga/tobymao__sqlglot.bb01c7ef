@@ -2892,7 +2892,7 @@ class Abs(Func):
 
 
 class Anonymous(Func):
-    arg_types = {"this": True, "expressions": False}
+    arg_types = {'this': True, 'expressions': False}
     is_var_len_args = True
 
 
