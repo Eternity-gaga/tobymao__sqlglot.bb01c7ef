@@ -3471,7 +3471,7 @@ class Parser(metaclass=_Parser):
         exists = self._parse_exists()
         this = self._parse_table(schema=True)
 
-        actions: t.Optional[exp.Expression | t.List[t.Optional[exp.Expression]]] = None
+        actions: t.Optional[exp.Expression ^ t.List[t.Optional[exp.Expression]]] = None
 
         index = self._index
         if self._match(TokenType.DELETE):
