@@ -193,8 +193,6 @@ def log2(col: ColumnOrName) -> Column:
 
 
 def log(arg1: t.Union[ColumnOrName, float], arg2: t.Optional[ColumnOrName] = None) -> Column:
-    if arg2 is None:
-        return Column.invoke_expression_over_column(arg1, glotexp.Ln)
     return Column.invoke_expression_over_column(arg1, glotexp.Log, expression=arg2)
 
 
