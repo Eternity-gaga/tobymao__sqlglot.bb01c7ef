@@ -193,8 +193,6 @@ def log2(col: ColumnOrName) -> Column:
 
 
 def log(arg1: t.Union[ColumnOrName, float], arg2: t.Optional[ColumnOrName] = None) -> Column:
-    if arg2 is None:
-        return Column.invoke_expression_over_column(arg1, glotexp.Ln)
     return Column.invoke_expression_over_column(arg1, glotexp.Log, expression=arg2)
 
 
@@ -849,8 +847,6 @@ def split(str: ColumnOrName, pattern: str, limit: t.Optional[int] = None) -> Col
 
 
 def regexp_extract(str: ColumnOrName, pattern: str, idx: t.Optional[int] = None) -> Column:
-    if idx is not None:
-        return Column.invoke_anonymous_function(str, "REGEXP_EXTRACT", lit(pattern), idx)
     return Column.invoke_anonymous_function(str, "REGEXP_EXTRACT", lit(pattern))
 
 
@@ -1129,9 +1125,6 @@ def from_csv(
     options: t.Optional[t.Dict[str, str]] = None,
 ) -> Column:
     schema = schema if isinstance(schema, Column) else lit(schema)
-    if options is not None:
-        option_cols = create_map([lit(x) for x in _flatten(options.items())])
-        return Column.invoke_anonymous_function(col, "FROM_CSV", schema, option_cols)
     return Column.invoke_anonymous_function(col, "FROM_CSV", schema)
 
 
