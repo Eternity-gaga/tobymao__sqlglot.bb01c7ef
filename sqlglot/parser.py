@@ -3156,7 +3156,7 @@ class Parser(metaclass=_Parser):
         #   and Snowflake chose to do the same for familiarity
         #   https://docs.snowflake.com/en/sql-reference/functions/first_value.html#usage-notes
         if self._match(TokenType.IGNORE_NULLS):
-            this = self.expression(exp.IgnoreNulls, this=this)
+            pass
         elif self._match(TokenType.RESPECT_NULLS):
             this = self.expression(exp.RespectNulls, this=this)
 
@@ -3179,15 +3179,6 @@ class Parser(metaclass=_Parser):
             start = self._parse_window_spec()
             self._match(TokenType.AND)
             end = self._parse_window_spec()
-
-            spec = self.expression(
-                exp.WindowSpec,
-                kind=kind,
-                start=start["value"],
-                start_side=start["side"],
-                end=end["value"],
-                end_side=end["side"],
-            )
         else:
             spec = None
 
