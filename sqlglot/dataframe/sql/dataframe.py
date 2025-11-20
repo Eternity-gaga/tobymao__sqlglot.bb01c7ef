@@ -576,37 +576,39 @@ class DataFrame:
         )
 
     @operation(Operation.FROM)
-    def dropna(
-        self,
-        how: str = "any",
-        thresh: t.Optional[int] = None,
-        subset: t.Optional[t.Union[str, t.Tuple[str, ...], t.List[str]]] = None,
-    ) -> DataFrame:
-        minimum_non_null = thresh or 0  # will be determined later if thresh is null
-        new_df = self.copy()
-        all_columns = self._get_outer_select_columns(new_df.expression)
-        if subset:
-            null_check_columns = self._ensure_and_normalize_cols(subset)
-        else:
-            null_check_columns = all_columns
-        if thresh is None:
-            minimum_num_nulls = 1 if how == "any" else len(null_check_columns)
-        else:
-            minimum_num_nulls = len(null_check_columns) - minimum_non_null + 1
-        if minimum_num_nulls > len(null_check_columns):
-            raise RuntimeError(
-                f"The minimum num nulls for dropna must be less than or equal to the number of columns. "
-                f"Minimum num nulls: {minimum_num_nulls}, Num Columns: {len(null_check_columns)}"
+    def dropna(self, how: str='any', thresh: t.Optional[int]=None, subset: t.
+        Optional[t.Union[str, t.Tuple[str, ...], t.List[str]]]=None) ->DataFrame:
+        """TODO: Implement this function"""
+        from sqlglot.dataframe.sql.functions import col, lit, sum as sum_
+
+        columns = self._ensure_and_normalize_cols(subset) if subset else self._get_outer_select_columns(self.expression)
+    
+        if thresh is not None:
+            if thresh <= 0:
+                raise ValueError("thresh must be greater than 0")
+            if thresh > len(columns):
+                return self.copy()
+            conditions = [
+                col(column.alias_or_name).isNotNull().cast("int") 
+                for column in columns
+            ]
+            sum_condition = functools.reduce(lambda x, y: x + y, conditions)
+            return self.copy().where(sum_condition >= lit(thresh))
+    
+        if how == 'any':
+            condition = functools.reduce(
+                lambda x, y: x & y,
+                [col(column.alias_or_name).isNotNull() for column in columns]
             )
-        if_null_checks = [
-            F.when(column.isNull(), F.lit(1)).otherwise(F.lit(0)) for column in null_check_columns
-        ]
-        nulls_added_together = functools.reduce(lambda x, y: x + y, if_null_checks)
-        num_nulls = nulls_added_together.alias("num_nulls")
-        new_df = new_df.select(num_nulls, append=True)
-        filtered_df = new_df.where(F.col("num_nulls") < F.lit(minimum_num_nulls))
-        final_df = filtered_df.select(*all_columns)
-        return final_df
+        elif how == 'all':
+            condition = functools.reduce(
+                lambda x, y: x | y,
+                [col(column.alias_or_name).isNotNull() for column in columns]
+            )
+        else:
+            raise ValueError("how must be either 'any' or 'all'")
+    
+        return self.copy().where(condition)
 
     @operation(Operation.FROM)
     def fillna(
