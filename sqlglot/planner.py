@@ -363,9 +363,9 @@ class Aggregate(Step):
 
 
 class Sort(Step):
-    def __init__(self) -> None:
+    def __init__(self) ->None:
         super().__init__()
-        self.key = None
+        self.key: t.List[exp.Expression] = []
 
     def _to_s(self, indent: str) -> t.List[str]:
         lines = [f"{indent}Key:"]
