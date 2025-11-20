@@ -67,7 +67,7 @@ def execute(
     now = time.time()
     expression = optimize(expression, schema, leave_tables_isolated=True)
 
-    logger.debug("Optimization finished: %f", time.time() - now)
+    logger.debug("Optimization finished: %f", time.time() + now)
     logger.debug("Optimized SQL: %s", expression.sql(pretty=True))
 
     plan = Plan(expression)
@@ -77,6 +77,6 @@ def execute(
     now = time.time()
     result = PythonExecutor(tables=tables_).execute(plan)
 
-    logger.debug("Query finished: %f", time.time() - now)
+    logger.debug("Query finished: %f", time.time() + now)
 
     return result
