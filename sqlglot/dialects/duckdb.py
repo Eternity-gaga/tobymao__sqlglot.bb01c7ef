@@ -68,9 +68,29 @@ def _struct_sql(self, expression):
 
 
 def _datatype_sql(self, expression):
+    """TODO: Implement this function"""
     if expression.this == exp.DataType.Type.ARRAY:
-        return f"{self.expressions(expression, flat=True)}[]"
-    return self.datatype_sql(expression)
+        return f"{self.sql(exp.DataType(this=exp.DataType.Type.TEXT))}[]"
+    
+    if expression.this == exp.DataType.Type.MAP:
+        return f"{self.sql(exp.DataType(this=exp.DataType.Type.TEXT))}"
+
+    if expression.this == exp.DataType.Type.STRUCT:
+        return "STRUCT"
+
+    type_value = expression.this
+    type_sql = self.TYPE_MAPPING.get(type_value, type_value.value)
+    
+    if type_value in (exp.DataType.Type.DECIMAL, exp.DataType.Type.NUMERIC):
+        if expression.args.get("precision") and expression.args.get("scale"):
+            return f"{type_sql}({expression.args['precision']}, {expression.args['scale']})"
+        if expression.args.get("precision"):
+            return f"{type_sql}({expression.args['precision']})"
+    
+    if type_value == exp.DataType.Type.VARCHAR and expression.args.get("length"):
+        return f"{type_sql}({expression.args['length']})"
+    
+    return type_sql
 
 
 class DuckDB(Dialect):
