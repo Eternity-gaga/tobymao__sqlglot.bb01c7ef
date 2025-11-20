@@ -87,17 +87,9 @@ class Redshift(Postgres):
                 return super().values_sql(expression)
             rows = [tuple_exp.expressions for tuple_exp in expression.expressions]
             selects = []
-            for i, row in enumerate(rows):
-                if i == 0 and expression.alias:
-                    row = [
-                        exp.alias_(value, column_name)
-                        for value, column_name in zip(row, expression.args["alias"].args["columns"])
-                    ]
-                selects.append(exp.Select(expressions=row))
             subquery_expression = selects[0]
             if len(selects) > 1:
-                for select in selects[1:]:
-                    subquery_expression = exp.union(subquery_expression, select, distinct=False)
+                pass
             return self.subquery_sql(subquery_expression.subquery(expression.alias))
 
         def with_properties(self, properties: exp.Properties) -> str:
