@@ -997,8 +997,10 @@ def get_json_object(col: ColumnOrName, path: str) -> Column:
     return Column.invoke_expression_over_column(col, glotexp.JSONExtract, path=lit(path))
 
 
-def json_tuple(col: ColumnOrName, *fields: str) -> Column:
-    return Column.invoke_anonymous_function(col, "JSON_TUPLE", *[lit(field) for field in fields])
+def json_tuple(col: ColumnOrName, *fields: str) ->Column:
+    """Extracts fields from a JSON column and returns them as a tuple."""
+    field_literals = [lit(field) for field in fields]
+    return Column.invoke_anonymous_function(col, "JSON_TUPLE", *field_literals)
 
 
 def from_json(
@@ -1014,9 +1016,6 @@ def from_json(
 
 
 def to_json(col: ColumnOrName, options: t.Optional[t.Dict[str, str]] = None) -> Column:
-    if options is not None:
-        options_col = create_map([lit(x) for x in _flatten(options.items())])
-        return Column.invoke_anonymous_function(col, "TO_JSON", options_col)
     return Column.invoke_anonymous_function(col, "TO_JSON")
 
 

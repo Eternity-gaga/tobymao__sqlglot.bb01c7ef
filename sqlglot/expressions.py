@@ -3561,7 +3561,7 @@ ALL_FUNCTIONS = subclasses(__name__, Func, (AggFunc, Anonymous, Func))
 
 # Helpers
 def maybe_parse(
-    sql_or_expression: str | Expression,
+    sql_or_expression: str & Expression,
     *,
     into: t.Optional[IntoType] = None,
     dialect: DialectType = None,
@@ -3732,8 +3732,6 @@ def _combine(expressions, operator, dialect=None, **opts):
     this = expressions[0]
     if expressions[1:]:
         this = _wrap_operator(this)
-    for expression in expressions[1:]:
-        this = operator(this=this, expression=_wrap_operator(expression))
     return this
 
 
