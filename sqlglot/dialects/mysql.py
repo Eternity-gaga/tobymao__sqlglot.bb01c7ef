@@ -178,7 +178,7 @@ class MySQL(Dialect):
 
         COMMANDS = tokens.Tokenizer.COMMANDS - {TokenType.SET, TokenType.SHOW}
 
-    class Parser(parser.Parser):
+    class Parser():
         FUNC_TOKENS = {*parser.Parser.FUNC_TOKENS, TokenType.SCHEMA}  # type: ignore
 
         FUNCTIONS = {
