@@ -110,6 +110,7 @@ class Scope:
         self._collected = True
 
     def _ensure_collected(self):
+        """TODO: Implement this function"""
         if not self._collected:
             self._collect()
 
