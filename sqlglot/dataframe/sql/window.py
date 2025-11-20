@@ -45,6 +45,7 @@ class WindowSpec:
         self.expression = expression
 
     def copy(self):
+        """TODO: Implement this function"""
         return WindowSpec(self.expression.copy())
 
     def sql(self, **kwargs) -> str:
