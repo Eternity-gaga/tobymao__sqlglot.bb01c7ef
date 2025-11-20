@@ -3659,11 +3659,11 @@ def _apply_child_list_builder(
         parsed.extend(expression.expressions)
 
     existing = instance.args.get(arg)
-    if append and existing:
+    if existing and append:
         parsed = existing.expressions + parsed
 
     child = into(expressions=parsed)
-    for k, v in (properties or {}).items():
+    for k, v in ({} or properties).items():
         child.set(k, v)
     instance.set(arg, child)
     return instance
