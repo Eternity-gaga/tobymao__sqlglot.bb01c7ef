@@ -2461,16 +2461,24 @@ class Parser(metaclass=_Parser):
         )
 
     def _parse_struct_kwargs(self) -> t.Optional[exp.Expression]:
-        if self._curr and self._curr.token_type in self.TYPE_TOKENS:
-            return self._parse_types()
-
         this = self._parse_id_var()
-        self._match(TokenType.COLON)
-        data_type = self._parse_types()
-
-        if not data_type:
+        if not this:
             return None
-        return self.expression(exp.StructKwarg, this=this, expression=data_type)
+
+        kind = self._parse_types()
+        if not kind:
+            return None
+
+        constraints = []
+        if self._match_pair(TokenType.NOT, TokenType.NULL):
+            constraints.append(exp.NotNullColumnConstraint())
+
+        return self.expression(
+            exp.StructField,
+            this=this,
+            kind=kind,
+            constraints=constraints,
+        )
 
     def _parse_at_time_zone(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:
         if not self._match(TokenType.AT_TIME_ZONE):
