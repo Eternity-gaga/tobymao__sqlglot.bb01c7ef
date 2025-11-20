@@ -380,8 +380,6 @@ class _Resolver:
         if name not in self.scope.sources:
             raise OptimizeError(f"Unknown table: {name}")
 
-        source = self.scope.sources[name]
-
         # If referencing a table, return the columns from the schema
         if isinstance(source, exp.Table):
             return self.schema.column_names(source, only_visible)
