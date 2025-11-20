@@ -1371,7 +1371,9 @@ class Generator:
 
         return f"{this} ({window_args.strip()})"
 
-    def partition_by_sql(self, expression: exp.Window | exp.MatchRecognize) -> str:
+    def partition_by_sql(self, expression: (exp.Window | exp.MatchRecognize)
+        ) ->str:
+        """Generates the SQL for the PARTITION BY clause in a window function or MATCH_RECOGNIZE expression."""
         partition = self.expressions(expression, key="partition_by", flat=True)
         return f"PARTITION BY {partition}" if partition else ""
 
