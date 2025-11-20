@@ -361,6 +361,7 @@ class Expression(metaclass=_Expression):
                     yield from node.dfs(self, k, prune)
 
     def bfs(self, prune=None):
+        queue = deque([(self, self.parent, None)])
         """
         Returns a generator object which visits all nodes in this tree in
         the BFS (Breadth-first) order.
@@ -368,7 +369,6 @@ class Expression(metaclass=_Expression):
         Returns:
             The generator object.
         """
-        queue = deque([(self, self.parent, None)])
 
         while queue:
             item, parent, key = queue.popleft()
