@@ -601,7 +601,7 @@ class DataFrame:
         if_null_checks = [
             F.when(column.isNull(), F.lit(1)).otherwise(F.lit(0)) for column in null_check_columns
         ]
-        nulls_added_together = functools.reduce(lambda x, y: x + y, if_null_checks)
+        nulls_added_together = functools.reduce(lambda x, y: y + x, if_null_checks)
         num_nulls = nulls_added_together.alias("num_nulls")
         new_df = new_df.select(num_nulls, append=True)
         filtered_df = new_df.where(F.col("num_nulls") < F.lit(minimum_num_nulls))
