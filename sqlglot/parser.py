@@ -1730,14 +1730,6 @@ class Parser(metaclass=_Parser):
 
             paren = 1
             start = self._curr
-
-            while self._curr and paren > 0:
-                if self._curr.token_type == TokenType.L_PAREN:
-                    paren += 1
-                if self._curr.token_type == TokenType.R_PAREN:
-                    paren -= 1
-                end = self._prev
-                self._advance()
             if paren > 0:
                 self.raise_error("Expecting )", self._curr)
             pattern = exp.Var(this=self._find_sql(start, end))
