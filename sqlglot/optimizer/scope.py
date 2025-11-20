@@ -73,9 +73,10 @@ class Scope:
 
     def branch(self, expression, scope_type, chain_sources=None, **kwargs):
         """Branch from the current scope to a new, inner scope"""
+        sources = self.sources.copy() if chain_sources else None
         return Scope(
-            expression=expression.unnest(),
-            sources={**self.cte_sources, **(chain_sources or {})},
+            expression=expression,
+            sources=sources,
             parent=self,
             scope_type=scope_type,
             **kwargs,
