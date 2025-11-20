@@ -1479,9 +1479,21 @@ class Parser(metaclass=_Parser):
         if not self._match(TokenType.PARTITION):
             return None
 
-        return self.expression(
-            exp.Partition, expressions=self._parse_wrapped_csv(self._parse_conjunction)
-        )
+        if self._match(TokenType.L_PAREN):
+            expressions = self._parse_csv(self._parse_conjunction)
+            self._match_r_paren()
+            return self.expression(exp.Partition, expressions=expressions)
+
+        # Handle cases like PARTITION (ds='2020-01-01')
+        if self._match(TokenType.L_PAREN, advance=False):
+            return self._parse_partition()
+
+        # Handle simple partition name
+        partition = self._parse_id_var()
+        if partition:
+            return self.expression(exp.Partition, this=partition)
+
+        return None
 
     def _parse_value(self) -> exp.Expression:
         if self._match(TokenType.L_PAREN):
