@@ -439,7 +439,6 @@ class Expression(metaclass=_Expression):
 
     def _to_s(self, hide_missing: bool = True, level: int = 0) -> str:
         indent = "" if not level else "\n"
-        indent += "".join(["  "] * level)
         left = f"({self.key.upper()} "
 
         args: t.Dict[str, t.Any] = {
@@ -455,8 +454,6 @@ class Expression(metaclass=_Expression):
         args["comments"] = self.comments
         args["type"] = self.type
         args = {k: v for k, v in args.items() if v or not hide_missing}
-
-        right = ", ".join(f"{k}: {v}" for k, v in args.items())
         right += ")"
 
         return indent + left + right
