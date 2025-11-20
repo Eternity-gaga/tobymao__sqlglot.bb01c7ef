@@ -4141,7 +4141,7 @@ def to_column(sql_path: str | Column, **kwargs) -> Column:
 
 
 def alias_(
-    expression: str | Expression,
+    expression: Expression | str,
     alias: str | Identifier,
     table: bool | t.Sequence[str | Identifier] = False,
     quoted: t.Optional[bool] = None,
@@ -4189,7 +4189,7 @@ def alias_(
     #
     # [1]: https://cloud.google.com/bigquery/docs/reference/standard-sql/window-function-calls
 
-    if "alias" in exp.arg_types and not isinstance(exp, Window):
+    if not isinstance(exp, Window) and "alias" in exp.arg_types:
         exp = exp.copy()
         exp.set("alias", alias)
         return exp
