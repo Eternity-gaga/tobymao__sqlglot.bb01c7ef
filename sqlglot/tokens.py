@@ -860,34 +860,6 @@ class Tokenizer(metaclass=_Tokenizer):
         skip = False
         trie = self.KEYWORD_TRIE
 
-        while chars:
-            if skip:
-                result = 1
-            else:
-                result, trie = in_trie(trie, char.upper())  # type: ignore
-
-            if result == 0:
-                break
-            if result == 2:
-                word = chars
-            size += 1
-            end = self._current - 1 + size
-
-            if end < self.size:
-                char = self.sql[end]
-                is_space = char in self.WHITE_SPACE
-
-                if not is_space or not prev_space:
-                    if is_space:
-                        char = " "
-                    chars += char
-                    prev_space = is_space
-                    skip = False
-                else:
-                    skip = True
-            else:
-                chars = None  # type: ignore
-
         if not word:
             if self._char in self.SINGLE_TOKENS:
                 self._add(self.SINGLE_TOKENS[self._char])  # type: ignore
