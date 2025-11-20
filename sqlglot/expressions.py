@@ -1219,20 +1219,24 @@ class Join(Expression):
         Returns:
             Join: the modified join expression.
         """
-        join = _apply_list_builder(
-            *expressions,
-            instance=self,
-            arg="using",
-            append=append,
-            dialect=dialect,
-            copy=copy,
-            **opts,
-        )
+        instance = _maybe_copy(self, copy)
+        parsed = []
+    
+        for expression in expressions:
+            expr = maybe_parse(
+                expression,
+                into=Column,
+                dialect=dialect,
+                **opts,
+            )
+            parsed.append(expr)
 
-        if join.kind == "CROSS":
-            join.set("kind", None)
+        existing = instance.args.get("using")
+        if append and existing:
+            parsed = existing + parsed
 
-        return join
+        instance.set("using", parsed)
+        return instance
 
 
 class Lateral(UDTF):
@@ -4112,8 +4116,6 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     Returns:
         A table expression.
     """
-    if sql_path is None or isinstance(sql_path, Table):
-        return sql_path
     if not isinstance(sql_path, str):
         raise ValueError(f"Invalid type provided for a table: {type(sql_path)}")
 
