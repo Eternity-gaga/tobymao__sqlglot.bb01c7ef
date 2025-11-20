@@ -2961,9 +2961,6 @@ class Parser(metaclass=_Parser):
         if self._match(TokenType.ELSE):
             default = self._parse_conjunction()
 
-        if not self._match(TokenType.END):
-            self.raise_error("Expected END after CASE", self._prev)
-
         return self._parse_window(
             self.expression(exp.Case, this=expression, ifs=ifs, default=default)
         )
