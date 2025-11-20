@@ -51,8 +51,12 @@ def _initcap_sql(self, expression):
 
 
 def _decode_sql(self, expression):
+    """Convert binary data to a string using UTF-8 encoding"""
     _ensure_utf8(expression.args.get("charset"))
-    return f"FROM_UTF8({self.format_args(expression.this, expression.args.get('replace'))})"
+    replace = expression.args.get("replace")
+    if replace:
+        return f"FROM_UTF8({self.sql(expression, 'this')}, {self.sql(replace)})"
+    return f"FROM_UTF8({self.sql(expression, 'this')})"
 
 
 def _encode_sql(self, expression):
