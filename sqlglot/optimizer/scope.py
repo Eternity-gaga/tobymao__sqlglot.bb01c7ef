@@ -515,12 +515,6 @@ def _set_udtf_scope(scope):
 
     if not from_:
         return
-
-    for table in from_.expressions:
-        if isinstance(table, exp.Table):
-            scope.tables.append(table)
-        elif isinstance(table, exp.Subquery):
-            scope.subqueries.append(table)
     _add_table_sources(scope)
     _traverse_subqueries(scope)
 
