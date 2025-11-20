@@ -980,11 +980,12 @@ class Tokenizer(metaclass=_Tokenizer):
             else:
                 return self._add(TokenType.NUMBER)
 
-    def _scan_bits(self) -> None:
-        self._advance()
+    def _scan_bits(self) ->None:
+        """Scans a binary string literal (e.g. 0B1010) and converts it to a number"""
+        self._advance()  # Skip past the 'B'
         value = self._extract_value()
         try:
-            self._add(TokenType.BIT_STRING, f"{int(value, 2)}")
+            self._add(TokenType.NUMBER, f"{int(value, 2)}")
         except ValueError:
             self._add(TokenType.IDENTIFIER)
 
