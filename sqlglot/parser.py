@@ -1646,12 +1646,6 @@ class Parser(metaclass=_Parser):
             if not (lateral or join or comma):
                 break
 
-        for key, parser in self.QUERY_MODIFIER_PARSERS.items():
-            expression = parser(self)
-
-            if expression:
-                this.set(key, expression)
-
     def _parse_hint(self) -> t.Optional[exp.Expression]:
         if self._match(TokenType.HINT):
             hints = self._parse_csv(self._parse_function)
