@@ -28,21 +28,8 @@ DATE_DIFF_FACTOR = {
 
 
 def _date_add_sql(kind):
-    def func(self, expression):
-        from sqlglot.optimizer.simplify import simplify
-
-        this = self.sql(expression, "this")
-        unit = self.sql(expression, "unit")
-        expression = simplify(expression.args["expression"])
-
-        if not isinstance(expression, exp.Literal):
-            self.unsupported("Cannot add non literal")
-
-        expression = expression.copy()
-        expression.args["is_string"] = True
-        return f"{this} {kind} {self.sql(exp.Interval(this=expression, unit=unit))}"
-
-    return func
+    """TODO: Implement this function"""
+    return lambda self, e: f"{self.sql(e, 'this')} {kind} INTERVAL '{self.sql(e, 'expression')}' {e.text('unit')}"
 
 
 def _date_diff_sql(self, expression):
