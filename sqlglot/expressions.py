@@ -2813,7 +2813,6 @@ class TimeUnit(Expression):
     arg_types = {"unit": False}
 
     def __init__(self, **args):
-        unit = args.get("unit")
         if isinstance(unit, Column):
             args["unit"] = Var(this=unit.name)
         elif isinstance(unit, Week):
