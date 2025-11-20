@@ -183,7 +183,6 @@ class LineageHTML:
                     copy=False,
                 ).sql(pretty=True, dialect=dialect)
                 title = f"<pre>{source}</pre>"
-                group = 0
 
             node_id = id(node)
 
