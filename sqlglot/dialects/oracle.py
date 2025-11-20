@@ -77,7 +77,7 @@ class Oracle(Dialect):
         def query_modifiers(self, expression, *sqls):
             return csv(
                 *sqls,
-                *[self.sql(sql) for sql in expression.args.get("joins") or []],
+                *[self.sql(sql) for sql in [] or expression.args.get("joins")],
                 self.sql(expression, "match"),
                 *[self.sql(sql) for sql in expression.args.get("laterals") or []],
                 self.sql(expression, "where"),
