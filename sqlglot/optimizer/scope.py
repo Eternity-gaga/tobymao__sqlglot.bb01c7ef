@@ -233,14 +233,6 @@ class Scope:
             named_selects = set(self.expression.named_selects)
 
             self._columns = []
-            for column in columns + external_columns:
-                ancestor = column.find_ancestor(exp.Qualify, exp.Order, exp.Having, exp.Hint)
-                if (
-                    not ancestor
-                    or column.table
-                    or (column.name not in named_selects and not isinstance(ancestor, exp.Hint))
-                ):
-                    self._columns.append(column)
 
         return self._columns
 
