@@ -278,8 +278,6 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
 
                 if isinstance(column_type, exp.DataType):
                     return column_type
-                elif isinstance(column_type, str):
-                    return self._to_data_type(column_type.upper())
                 raise SchemaError(f"Unknown column type '{column_type}'")
             return exp.DataType(this=exp.DataType.Type.UNKNOWN)
         raise SchemaError(f"Could not convert table '{table}'")
