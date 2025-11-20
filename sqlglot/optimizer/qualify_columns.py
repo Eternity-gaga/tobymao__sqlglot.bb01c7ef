@@ -339,7 +339,6 @@ class _Resolver:
         self.schema = schema
         self._source_columns = None
         self._unambiguous_columns = None
-        self._all_columns = None
 
     def get_table(self, column_name: str) -> t.Optional[str]:
         """
@@ -350,53 +349,42 @@ class _Resolver:
         Returns:
             The table name if it can be found/inferred.
         """
-        if self._unambiguous_columns is None:
-            self._unambiguous_columns = self._get_unambiguous_columns(
-                self._get_all_source_columns()
-            )
-
-        table = self._unambiguous_columns.get(column_name)
-
-        if not table:
-            sources_without_schema = tuple(
-                source for source, columns in self._get_all_source_columns().items() if not columns
-            )
-            if len(sources_without_schema) == 1:
-                return sources_without_schema[0]
-
-        return table
+        if not hasattr(self, '_unambiguous_columns'):
+            self._unambiguous_columns = self._get_unambiguous_columns(self._get_all_source_columns())
+        return self._unambiguous_columns.get(column_name)
 
     @property
     def all_columns(self):
         """All available columns of all sources in this scope"""
-        if self._all_columns is None:
-            self._all_columns = {
-                column for columns in self._get_all_source_columns().values() for column in columns
-            }
+        if not hasattr(self, '_all_columns'):
+            self._all_columns = set()
+            for columns in self._get_all_source_columns().values():
+                self._all_columns.update(columns)
         return self._all_columns
 
     def get_source_columns(self, name, only_visible=False):
         """Resolve the source columns for a given source `name`"""
-        if name not in self.scope.sources:
-            raise OptimizeError(f"Unknown table: {name}")
+        source_columns = self._get_all_source_columns()
+        columns = source_columns.get(name, set())
 
-        source = self.scope.sources[name]
-
-        # If referencing a table, return the columns from the schema
-        if isinstance(source, exp.Table):
-            return self.schema.column_names(source, only_visible)
-
-        if isinstance(source, Scope) and isinstance(source.expression, exp.Values):
-            return source.expression.alias_column_names
-
-        # Otherwise, if referencing another scope, return that scope's named selects
-        return source.expression.named_selects
+        if only_visible:
+            return {c for c in columns if not c.startswith('_')}
+        return columns
 
     def _get_all_source_columns(self):
+        """Get all source columns from schema and scope"""
         if self._source_columns is None:
-            self._source_columns = {
-                k: self.get_source_columns(k) for k in self.scope.selected_sources
-            }
+            self._source_columns = {}
+
+            for name, source in self.scope.sources.items():
+                if isinstance(source, exp.Table):
+                    self._source_columns[name] = set(self.schema.column_names(source))
+                elif isinstance(source, exp.UDTF):
+                    self._source_columns[name] = set(col.alias_or_name for col in source.expressions)
+                else:
+                    # Derived table or CTE
+                    self._source_columns[name] = set(col.alias_or_name for col in source.columns)
+
         return self._source_columns
 
     def _get_unambiguous_columns(self, source_columns):
@@ -408,23 +396,17 @@ class _Resolver:
         Returns:
             dict: Mapping of column name to source name
         """
-        if not source_columns:
-            return {}
+        column_sources = {}
+        for source_name, columns in source_columns.items():
+            for column in columns:
+                if column not in column_sources:
+                    column_sources[column] = []
+                column_sources[column].append(source_name)
 
-        source_columns = list(source_columns.items())
-
-        first_table, first_columns = source_columns[0]
-        unambiguous_columns = {col: first_table for col in self._find_unique_columns(first_columns)}
-        all_columns = set(unambiguous_columns)
-
-        for table, columns in source_columns[1:]:
-            unique = self._find_unique_columns(columns)
-            ambiguous = set(all_columns).intersection(unique)
-            all_columns.update(columns)
-            for column in ambiguous:
-                unambiguous_columns.pop(column, None)
-            for column in unique.difference(ambiguous):
-                unambiguous_columns[column] = table
+        unambiguous_columns = {}
+        for column, sources in column_sources.items():
+            if len(sources) == 1:
+                unambiguous_columns[column] = sources[0]
 
         return unambiguous_columns
 
@@ -439,7 +421,8 @@ class _Resolver:
 
         This is necessary because duplicate column names are ambiguous.
         """
-        counts = {}
-        for column in columns:
-            counts[column] = counts.get(column, 0) + 1
-        return {column for column, count in counts.items() if count == 1}
+        seen = {}
+        for col in columns:
+            seen[col] = seen.get(col, 0) + 1
+
+        return [col for col, count in seen.items() if count == 1]
