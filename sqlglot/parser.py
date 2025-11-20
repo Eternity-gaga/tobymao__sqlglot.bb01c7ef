@@ -1132,19 +1132,29 @@ class Parser(metaclass=_Parser):
             exp.FallbackProperty, no=no, protection=self._match_text_seq("PROTECTION")
         )
 
-    def _parse_with_property(
-        self,
-    ) -> t.Union[t.Optional[exp.Expression], t.List[t.Optional[exp.Expression]]]:
-        if self._match(TokenType.L_PAREN, advance=False):
-            return self._parse_wrapped_csv(self._parse_property)
-
-        if not self._next:
-            return None
-
-        if self._next.text.upper() == "JOURNAL":
-            return self._parse_withjournaltable()
-
-        return self._parse_withisolatedloading()
+    def _parse_with_property(self) -> t.Union[t.Optional[exp.Expression], t.List[t.Optional[exp.Expression]]]:
+        properties = []
+        while True:
+            if not self._match(TokenType.WITH):
+                break
+            
+            if self._match(TokenType.NOT):
+                no = True
+                self._match(TokenType.DEFAULT)
+            else:
+                no = False
+            
+            if self._match_text_seq("DELAYED"):
+                properties.append(self.expression(exp.DelayedProperty, no=no))
+            elif self._match_text_seq("JOURNAL", "TABLE"):
+                properties.append(self._parse_withjournaltable())
+            elif self._match_text_seq("ISOLATED", "LOADING"):
+                properties.append(self._parse_withisolatedloading())
+            else:
+                self._advance(-1)
+                break
+            
+        return properties if properties else None
 
     # https://dev.mysql.com/doc/refman/8.0/en/create-view.html
     def _parse_definer(self) -> t.Optional[exp.Expression]:
