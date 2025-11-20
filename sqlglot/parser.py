@@ -1323,20 +1323,6 @@ class Parser(metaclass=_Parser):
         value: t.Optional[exp.Expression]
         is_table = self._match(TokenType.TABLE)
 
-        if is_table:
-            if self._match(TokenType.LT):
-                value = self.expression(
-                    exp.Schema,
-                    this="TABLE",
-                    expressions=self._parse_csv(self._parse_struct_kwargs),
-                )
-                if not self._match(TokenType.GT):
-                    self.raise_error("Expecting >")
-            else:
-                value = self._parse_schema(exp.Var(this="TABLE"))
-        else:
-            value = self._parse_types()
-
         return self.expression(exp.ReturnsProperty, this=value, is_table=is_table)
 
     def _parse_describe(self) -> exp.Expression:
