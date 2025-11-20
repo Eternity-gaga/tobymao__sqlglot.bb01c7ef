@@ -157,8 +157,6 @@ def _generate_series(args):
 
     if step.is_string:
         args[2] = exp.to_interval(step.this)
-    elif isinstance(step, exp.Interval) and not step.args.get("unit"):
-        args[2] = exp.to_interval(step.this.this)
 
     return exp.GenerateSeries.from_arg_list(args)
 
