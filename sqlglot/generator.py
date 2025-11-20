@@ -1653,12 +1653,6 @@ class Generator:
 
         if isinstance(actions[0], exp.ColumnDef):
             actions = self.expressions(expression, "actions", prefix="ADD COLUMN ")
-        elif isinstance(actions[0], exp.Schema):
-            actions = self.expressions(expression, "actions", prefix="ADD COLUMNS ")
-        elif isinstance(actions[0], exp.Delete):
-            actions = self.expressions(expression, "actions", flat=True)
-        else:
-            actions = self.expressions(expression, "actions")
 
         exists = " IF EXISTS" if expression.args.get("exists") else ""
         return f"ALTER TABLE{exists} {self.sql(expression, 'this')} {actions}"
