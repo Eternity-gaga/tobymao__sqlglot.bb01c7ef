@@ -281,8 +281,6 @@ def _add_except_columns(expression, tables, except_columns):
     if not except_:
         return
 
-    columns = {e.name for e in except_}
-
     for table in tables:
         except_columns[id(table)] = columns
 
