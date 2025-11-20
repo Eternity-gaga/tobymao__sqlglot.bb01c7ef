@@ -788,8 +788,6 @@ def overlay(
     pos: t.Union[ColumnOrName, int],
     len: t.Optional[t.Union[ColumnOrName, int]] = None,
 ) -> Column:
-    if len is not None:
-        return Column.invoke_anonymous_function(src, "OVERLAY", replace, pos, len)
     return Column.invoke_anonymous_function(src, "OVERLAY", replace, pos)
 
 
