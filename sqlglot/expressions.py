@@ -3682,17 +3682,6 @@ def _apply_list_builder(
 ):
     inst = _maybe_copy(instance, copy)
 
-    expressions = [
-        maybe_parse(
-            sql_or_expression=expression,
-            into=into,
-            prefix=prefix,
-            dialect=dialect,
-            **opts,
-        )
-        for expression in expressions
-    ]
-
     existing_expressions = inst.args.get(arg)
     if append and existing_expressions:
         expressions = existing_expressions + expressions
