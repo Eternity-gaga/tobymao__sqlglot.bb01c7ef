@@ -278,7 +278,6 @@ def absorb_and_eliminate(expression):
 
         for a, b in itertools.permutations(expression.flatten(), 2):
             if isinstance(a, kind):
-                aa, ab = a.unnest_operands()
 
                 # absorb
                 if is_complement(b, aa):
@@ -288,8 +287,6 @@ def absorb_and_eliminate(expression):
                 elif (set(b.flatten()) if isinstance(b, kind) else {b}) < set(a.flatten()):
                     a.replace(exp.false() if kind == exp.And else exp.true())
                 elif isinstance(b, kind):
-                    # eliminate
-                    rhs = b.unnest_operands()
                     ba, bb = rhs
 
                     if aa in rhs and (is_complement(ab, ba) or is_complement(ab, bb)):
