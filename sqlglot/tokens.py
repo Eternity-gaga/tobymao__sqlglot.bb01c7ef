@@ -749,6 +749,66 @@ class Tokenizer(metaclass=_Tokenizer):
         "_replace_backslash",
     )
 
+    def _extract_value(self) -> str:
+        while True:
+            char = self._peek.strip()  # type: ignore
+            if char and char not in self.SINGLE_TOKENS:
+                self._advance()
+            else:
+                break
+
+        return self._text
+
+    # X'1234, b'0110', E'\\\\\' etc.
+    def _scan_formatted_string(self, string_start: str) -> bool:
+        if string_start in self._HEX_STRINGS:  # type: ignore
+            delimiters = self._HEX_STRINGS  # type: ignore
+            token_type = TokenType.HEX_STRING
+            base = 16
+        elif string_start in self._BIT_STRINGS:  # type: ignore
+            delimiters = self._BIT_STRINGS  # type: ignore
+            token_type = TokenType.BIT_STRING
+            base = 2
+        elif string_start in self._BYTE_STRINGS:  # type: ignore
+            delimiters = self._BYTE_STRINGS  # type: ignore
+            token_type = TokenType.BYTE_STRING
+            base = None
+        else:
+            return False
+
+        self._advance(len(string_start))
+        string_end = delimiters.get(string_start)
+        text = self._extract_string(string_end)
+
+        if base is None:
+            self._add(token_type, text)
+        else:
+            try:
+                self._add(token_type, f"{int(text, base)}")
+            except:
+                raise RuntimeError(
+                    f"Numeric string contains invalid characters from {self._line}:{self._start}"
+                )
+
+        return True
+
+    def _chars(self, size: int) -> str:
+        if size == 1:
+            return self._char  # type: ignore
+        start = self._current - 1
+        end = start + size
+        if end <= self.size:
+            return self.sql[start:end]
+        return ""
+
+    def _scan_hex(self) -> None:
+        self._advance()
+        value = self._extract_value()
+        try:
+            self._add(TokenType.HEX_STRING, f"{int(value, 16)}")
+        except ValueError:
+            self._add(TokenType.IDENTIFIER)
+
     def __init__(self) -> None:
         self._replace_backslash = "\\" in self._STRING_ESCAPES
         self.reset()
@@ -770,13 +830,158 @@ class Tokenizer(metaclass=_Tokenizer):
         self._prev_token_comments: t.List[str] = []
         self._prev_token_type = None
 
-    def tokenize(self, sql: str) -> t.List[Token]:
-        """Returns a list of tokens corresponding to the SQL string `sql`."""
-        self.reset()
-        self.sql = sql
-        self.size = len(sql)
-        self._scan()
-        return self.tokens
+    def _scan_var(self) -> None:
+        while True:
+            char = self._peek.strip()  # type: ignore
+            if char and char not in self.SINGLE_TOKENS:
+                self._advance()
+            else:
+                break
+        self._add(
+            TokenType.VAR
+            if self._prev_token_type == TokenType.PARAMETER
+            else self.KEYWORDS.get(self._text.upper(), TokenType.VAR)
+        )
+
+    def _scan_number(self) -> None:
+        if self._char == "0":
+            peek = self._peek.upper()  # type: ignore
+            if peek == "B":
+                return self._scan_bits()
+            elif peek == "X":
+                return self._scan_hex()
+
+        decimal = False
+        scientific = 0
+
+        while True:
+            if self._peek.isdigit():  # type: ignore
+                self._advance()
+            elif self._peek == "." and not decimal:
+                decimal = True
+                self._advance()
+            elif self._peek in ("-", "+") and scientific == 1:
+                scientific += 1
+                self._advance()
+            elif self._peek.upper() == "E" and not scientific:  # type: ignore
+                scientific += 1
+                self._advance()
+            elif self._peek.isidentifier():  # type: ignore
+                number_text = self._text
+                literal = []
+
+                while self._peek.strip() and self._peek not in self.SINGLE_TOKENS:  # type: ignore
+                    literal.append(self._peek.upper())  # type: ignore
+                    self._advance()
+
+                literal = "".join(literal)  # type: ignore
+                token_type = self.KEYWORDS.get(self.NUMERIC_LITERALS.get(literal))  # type: ignore
+
+                if token_type:
+                    self._add(TokenType.NUMBER, number_text)
+                    self._add(TokenType.DCOLON, "::")
+                    return self._add(token_type, literal)  # type: ignore
+                elif self.IDENTIFIER_CAN_START_WITH_DIGIT:
+                    return self._add(TokenType.VAR)
+
+                self._add(TokenType.NUMBER, number_text)
+                return self._advance(-len(literal))
+            else:
+                return self._add(TokenType.NUMBER)
+
+    def _advance(self, i: int = 1) -> None:
+        self._col += i
+        self._current += i
+        self._end = self._current >= self.size  # type: ignore
+        self._char = self.sql[self._current - 1]  # type: ignore
+        self._peek = self.sql[self._current] if self._current < self.size else ""  # type: ignore
+
+    def _extract_string(self, delimiter: str) -> str:
+        text = ""
+        delim_size = len(delimiter)
+
+        while True:
+            if (
+                self._char in self._STRING_ESCAPES
+                and self._peek
+                and (self._peek == delimiter or self._peek in self._STRING_ESCAPES)
+            ):
+                text += self._peek
+                self._advance(2)
+            else:
+                if self._chars(delim_size) == delimiter:
+                    if delim_size > 1:
+                        self._advance(delim_size - 1)
+                    break
+
+                if self._end:
+                    raise RuntimeError(f"Missing {delimiter} from {self._line}:{self._start}")
+                text += self._char  # type: ignore
+                self._advance()
+
+        return text
+
+    def _scan_bits(self) -> None:
+        self._advance()
+        value = self._extract_value()
+        try:
+            self._add(TokenType.BIT_STRING, f"{int(value, 2)}")
+        except ValueError:
+            self._add(TokenType.IDENTIFIER)
+
+    def _scan_comment(self, comment_start: str) -> bool:
+        if comment_start not in self._COMMENTS:  # type: ignore
+            return False
+
+        comment_start_line = self._line
+        comment_start_size = len(comment_start)
+        comment_end = self._COMMENTS[comment_start]  # type: ignore
+
+        if comment_end:
+            comment_end_size = len(comment_end)
+
+            while not self._end and self._chars(comment_end_size) != comment_end:
+                self._advance()
+
+            self._comments.append(self._text[comment_start_size : -comment_end_size + 1])  # type: ignore
+            self._advance(comment_end_size - 1)
+        else:
+            while not self._end and self.WHITE_SPACE.get(self._peek) != TokenType.BREAK:  # type: ignore
+                self._advance()
+            self._comments.append(self._text[comment_start_size:])  # type: ignore
+
+        # Leading comment is attached to the succeeding token, whilst trailing comment to the preceding.
+        # Multiple consecutive comments are preserved by appending them to the current comments list.
+        if comment_start_line == self._prev_token_line:
+            self.tokens[-1].comments.extend(self._comments)
+            self._comments = []
+
+        return True
+
+    @property
+    def _text(self) -> str:
+        return self.sql[self._start : self._current]
+
+    def _scan_identifier(self, identifier_end: str) -> None:
+        text = ""
+        identifier_end_is_escape = identifier_end in self._IDENTIFIER_ESCAPES
+
+        while True:
+            if self._end:
+                raise RuntimeError(f"Missing {identifier_end} from {self._line}:{self._start}")
+
+            self._advance()
+            if self._char == identifier_end:
+                if identifier_end_is_escape and self._peek == identifier_end:
+                    text += identifier_end  # type: ignore
+                    self._advance()
+                    continue
+
+                break
+
+            text += self._char  # type: ignore
+
+        self._add(TokenType.IDENTIFIER, text)
 
     def _scan(self, until: t.Optional[t.Callable] = None) -> None:
         while self.size and not self._end:
@@ -803,53 +1008,25 @@ class Tokenizer(metaclass=_Tokenizer):
             if until and until():
                 break
 
-    def _chars(self, size: int) -> str:
-        if size == 1:
-            return self._char  # type: ignore
-        start = self._current - 1
-        end = start + size
-        if end <= self.size:
-            return self.sql[start:end]
-        return ""
+    def tokenize(self, sql: str) -> t.List[Token]:
+        """Returns a list of tokens corresponding to the SQL string `sql`."""
+        self.reset()
+        self.sql = sql
+        self.size = len(sql)
+        self._scan()
+        return self.tokens
 
-    def _advance(self, i: int = 1) -> None:
-        self._col += i
-        self._current += i
-        self._end = self._current >= self.size  # type: ignore
-        self._char = self.sql[self._current - 1]  # type: ignore
-        self._peek = self.sql[self._current] if self._current < self.size else ""  # type: ignore
+    def _scan_string(self, quote: str) -> bool:
+        quote_end = self._QUOTES.get(quote)  # type: ignore
+        if quote_end is None:
+            return False
 
-    @property
-    def _text(self) -> str:
-        return self.sql[self._start : self._current]
-
-    def _add(self, token_type: TokenType, text: t.Optional[str] = None) -> None:
-        self._prev_token_line = self._line
-        self._prev_token_comments = self._comments
-        self._prev_token_type = token_type  # type: ignore
-        self.tokens.append(
-            Token(
-                token_type,
-                self._text if text is None else text,
-                self._line,
-                self._col,
-                self._comments,
-            )
-        )
-        self._comments = []
-
-        # If we have either a semicolon or a begin token before the command's token, we'll parse
-        # whatever follows the command's token as a string
-        if token_type in self.COMMANDS and (
-            len(self.tokens) == 1 or self.tokens[-2].token_type in self.COMMAND_PREFIX_TOKENS
-        ):
-            start = self._current
-            tokens = len(self.tokens)
-            self._scan(lambda: self._peek == ";")
-            self.tokens = self.tokens[:tokens]
-            text = self.sql[start : self._current].strip()
-            if text:
-                self._add(TokenType.STRING, text)
+        self._advance(len(quote))
+        text = self._extract_string(quote_end)
+        text = text.encode(self.ENCODE).decode(self.ENCODE) if self.ENCODE else text  # type: ignore
+        text = text.replace("\\\\", "\\") if self._replace_backslash else text
+        self._add(TokenType.NATIONAL if quote[0].upper() == "N" else TokenType.STRING, text)
+        return True
 
     def _scan_keywords(self) -> None:
         size = 0
@@ -905,207 +1082,30 @@ class Tokenizer(metaclass=_Tokenizer):
         self._advance(size - 1)
         self._add(self.KEYWORDS[word.upper()])
 
-    def _scan_comment(self, comment_start: str) -> bool:
-        if comment_start not in self._COMMENTS:  # type: ignore
-            return False
-
-        comment_start_line = self._line
-        comment_start_size = len(comment_start)
-        comment_end = self._COMMENTS[comment_start]  # type: ignore
-
-        if comment_end:
-            comment_end_size = len(comment_end)
-
-            while not self._end and self._chars(comment_end_size) != comment_end:
-                self._advance()
-
-            self._comments.append(self._text[comment_start_size : -comment_end_size + 1])  # type: ignore
-            self._advance(comment_end_size - 1)
-        else:
-            while not self._end and self.WHITE_SPACE.get(self._peek) != TokenType.BREAK:  # type: ignore
-                self._advance()
-            self._comments.append(self._text[comment_start_size:])  # type: ignore
-
-        # Leading comment is attached to the succeeding token, whilst trailing comment to the preceding.
-        # Multiple consecutive comments are preserved by appending them to the current comments list.
-        if comment_start_line == self._prev_token_line:
-            self.tokens[-1].comments.extend(self._comments)
-            self._comments = []
-
-        return True
-
-    def _scan_number(self) -> None:
-        if self._char == "0":
-            peek = self._peek.upper()  # type: ignore
-            if peek == "B":
-                return self._scan_bits()
-            elif peek == "X":
-                return self._scan_hex()
-
-        decimal = False
-        scientific = 0
-
-        while True:
-            if self._peek.isdigit():  # type: ignore
-                self._advance()
-            elif self._peek == "." and not decimal:
-                decimal = True
-                self._advance()
-            elif self._peek in ("-", "+") and scientific == 1:
-                scientific += 1
-                self._advance()
-            elif self._peek.upper() == "E" and not scientific:  # type: ignore
-                scientific += 1
-                self._advance()
-            elif self._peek.isidentifier():  # type: ignore
-                number_text = self._text
-                literal = []
-
-                while self._peek.strip() and self._peek not in self.SINGLE_TOKENS:  # type: ignore
-                    literal.append(self._peek.upper())  # type: ignore
-                    self._advance()
-
-                literal = "".join(literal)  # type: ignore
-                token_type = self.KEYWORDS.get(self.NUMERIC_LITERALS.get(literal))  # type: ignore
-
-                if token_type:
-                    self._add(TokenType.NUMBER, number_text)
-                    self._add(TokenType.DCOLON, "::")
-                    return self._add(token_type, literal)  # type: ignore
-                elif self.IDENTIFIER_CAN_START_WITH_DIGIT:
-                    return self._add(TokenType.VAR)
-
-                self._add(TokenType.NUMBER, number_text)
-                return self._advance(-len(literal))
-            else:
-                return self._add(TokenType.NUMBER)
-
-    def _scan_bits(self) -> None:
-        self._advance()
-        value = self._extract_value()
-        try:
-            self._add(TokenType.BIT_STRING, f"{int(value, 2)}")
-        except ValueError:
-            self._add(TokenType.IDENTIFIER)
-
-    def _scan_hex(self) -> None:
-        self._advance()
-        value = self._extract_value()
-        try:
-            self._add(TokenType.HEX_STRING, f"{int(value, 16)}")
-        except ValueError:
-            self._add(TokenType.IDENTIFIER)
-
-    def _extract_value(self) -> str:
-        while True:
-            char = self._peek.strip()  # type: ignore
-            if char and char not in self.SINGLE_TOKENS:
-                self._advance()
-            else:
-                break
-
-        return self._text
-
-    def _scan_string(self, quote: str) -> bool:
-        quote_end = self._QUOTES.get(quote)  # type: ignore
-        if quote_end is None:
-            return False
-
-        self._advance(len(quote))
-        text = self._extract_string(quote_end)
-        text = text.encode(self.ENCODE).decode(self.ENCODE) if self.ENCODE else text  # type: ignore
-        text = text.replace("\\\\", "\\") if self._replace_backslash else text
-        self._add(TokenType.NATIONAL if quote[0].upper() == "N" else TokenType.STRING, text)
-        return True
-
-    # X'1234, b'0110', E'\\\\\' etc.
-    def _scan_formatted_string(self, string_start: str) -> bool:
-        if string_start in self._HEX_STRINGS:  # type: ignore
-            delimiters = self._HEX_STRINGS  # type: ignore
-            token_type = TokenType.HEX_STRING
-            base = 16
-        elif string_start in self._BIT_STRINGS:  # type: ignore
-            delimiters = self._BIT_STRINGS  # type: ignore
-            token_type = TokenType.BIT_STRING
-            base = 2
-        elif string_start in self._BYTE_STRINGS:  # type: ignore
-            delimiters = self._BYTE_STRINGS  # type: ignore
-            token_type = TokenType.BYTE_STRING
-            base = None
-        else:
-            return False
-
-        self._advance(len(string_start))
-        string_end = delimiters.get(string_start)
-        text = self._extract_string(string_end)
-
-        if base is None:
-            self._add(token_type, text)
-        else:
-            try:
-                self._add(token_type, f"{int(text, base)}")
-            except:
-                raise RuntimeError(
-                    f"Numeric string contains invalid characters from {self._line}:{self._start}"
-                )
-
-        return True
-
-    def _scan_identifier(self, identifier_end: str) -> None:
-        text = ""
-        identifier_end_is_escape = identifier_end in self._IDENTIFIER_ESCAPES
-
-        while True:
-            if self._end:
-                raise RuntimeError(f"Missing {identifier_end} from {self._line}:{self._start}")
-
-            self._advance()
-            if self._char == identifier_end:
-                if identifier_end_is_escape and self._peek == identifier_end:
-                    text += identifier_end  # type: ignore
-                    self._advance()
-                    continue
-
-                break
-
-            text += self._char  # type: ignore
-
-        self._add(TokenType.IDENTIFIER, text)
-
-    def _scan_var(self) -> None:
-        while True:
-            char = self._peek.strip()  # type: ignore
-            if char and char not in self.SINGLE_TOKENS:
-                self._advance()
-            else:
-                break
-        self._add(
-            TokenType.VAR
-            if self._prev_token_type == TokenType.PARAMETER
-            else self.KEYWORDS.get(self._text.upper(), TokenType.VAR)
+    def _add(self, token_type: TokenType, text: t.Optional[str] = None) -> None:
+        self._prev_token_line = self._line
+        self._prev_token_comments = self._comments
+        self._prev_token_type = token_type  # type: ignore
+        self.tokens.append(
+            Token(
+                token_type,
+                self._text if text is None else text,
+                self._line,
+                self._col,
+                self._comments,
+            )
         )
+        self._comments = []
 
-    def _extract_string(self, delimiter: str) -> str:
-        text = ""
-        delim_size = len(delimiter)
-
-        while True:
-            if (
-                self._char in self._STRING_ESCAPES
-                and self._peek
-                and (self._peek == delimiter or self._peek in self._STRING_ESCAPES)
-            ):
-                text += self._peek
-                self._advance(2)
-            else:
-                if self._chars(delim_size) == delimiter:
-                    if delim_size > 1:
-                        self._advance(delim_size - 1)
-                    break
-
-                if self._end:
-                    raise RuntimeError(f"Missing {delimiter} from {self._line}:{self._start}")
-                text += self._char  # type: ignore
-                self._advance()
-
-        return text
+        # If we have either a semicolon or a begin token before the command's token, we'll parse
+        # whatever follows the command's token as a string
+        if token_type in self.COMMANDS and (
+            len(self.tokens) == 1 or self.tokens[-2].token_type in self.COMMAND_PREFIX_TOKENS
+        ):
+            start = self._current
+            tokens = len(self.tokens)
+            self._scan(lambda: self._peek == ";")
+            self.tokens = self.tokens[:tokens]
+            text = self.sql[start : self._current].strip()
+            if text:
+                self._add(TokenType.STRING, text)
