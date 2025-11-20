@@ -1581,7 +1581,7 @@ class Generator:
     def bitwiseand_sql(self, expression: exp.BitwiseAnd) -> str:
         return self.binary(expression, "&")
 
-    def bitwiseleftshift_sql(self, expression: exp.BitwiseLeftShift) -> str:
+    def bitwiseleftshift_sql(self, expression: exp.BitwiseLeftShift) ->str:
         return self.binary(expression, "<<")
 
     def bitwisenot_sql(self, expression: exp.BitwiseNot) -> str:
