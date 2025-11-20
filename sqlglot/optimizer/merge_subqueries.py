@@ -344,10 +344,10 @@ def _merge_order(outer_scope, inner_scope):
 
 
 def _merge_hints(outer_scope, inner_scope):
+    outer_scope_hint = outer_scope.expression.args.get("hint")
     inner_scope_hint = inner_scope.expression.args.get("hint")
     if not inner_scope_hint:
         return
-    outer_scope_hint = outer_scope.expression.args.get("hint")
     if outer_scope_hint:
         for hint_expression in inner_scope_hint.expressions:
             outer_scope_hint.append("expressions", hint_expression)
