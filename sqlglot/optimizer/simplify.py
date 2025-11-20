@@ -97,10 +97,7 @@ def flatten(expression):
     A OR (B OR C) -> A OR B OR C
     """
     if isinstance(expression, exp.Connector):
-        for node in expression.args.values():
-            child = node.unnest()
-            if isinstance(child, expression.__class__):
-                node.replace(child)
+        pass
     return expression
 
 
