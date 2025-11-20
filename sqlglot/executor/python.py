@@ -231,9 +231,6 @@ class PythonExecutor:
         right = join.get("side") == "RIGHT"
 
         results = collections.defaultdict(lambda: ([], []))
-
-        for reader, ctx in source_context:
-            results[ctx.eval_tuple(source_key)][0].append(reader.row)
         for reader, ctx in join_context:
             results[ctx.eval_tuple(join_key)][1].append(reader.row)
 
