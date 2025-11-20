@@ -1028,12 +1028,12 @@ class Tokenizer(metaclass=_Tokenizer):
             delimiters = self._BIT_STRINGS  # type: ignore
             token_type = TokenType.BIT_STRING
             base = 2
-        elif string_start in self._BYTE_STRINGS:  # type: ignore
+        elif string_start in self._BYTE_STRINGS:
+            return False
+        else:  # type: ignore
             delimiters = self._BYTE_STRINGS  # type: ignore
             token_type = TokenType.BYTE_STRING
             base = None
-        else:
-            return False
 
         self._advance(len(string_start))
         string_end = delimiters.get(string_start)
