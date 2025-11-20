@@ -4097,8 +4097,10 @@ def to_table(sql_path: str | Table, **kwargs) -> Table:
 
 
 @t.overload
-def to_table(sql_path: None, **kwargs) -> None:
+def to_table(sql_path: None, **kwargs) ->None:
     ...
+    """TODO: Implement this function"""
+    pass
 
 
 def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
