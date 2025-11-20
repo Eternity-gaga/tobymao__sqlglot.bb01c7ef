@@ -2725,8 +2725,6 @@ class Parser(metaclass=_Parser):
 
     def _parse_column_def(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:
         kind = self._parse_types()
-
-        constraints = []
         while True:
             constraint = self._parse_column_constraint()
             if not constraint:
