@@ -3042,7 +3042,7 @@ class DateDiff(Func, TimeUnit):
 
 
 class DateTrunc(Func):
-    arg_types = {"this": True, "expression": True, "zone": False}
+    arg_types = {'this': True, 'expression': True, 'zone': False}
 
 
 class DatetimeAdd(Func, TimeUnit):
@@ -3331,7 +3331,7 @@ class Reduce(Func):
 
 
 class RegexpLike(Func):
-    arg_types = {"this": True, "expression": True, "flag": False}
+    arg_types = {'this': True, 'expression': True, 'flag': False}
 
 
 class RegexpILike(Func):
