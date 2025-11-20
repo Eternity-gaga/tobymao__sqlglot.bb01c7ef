@@ -2429,9 +2429,9 @@ class Parser(metaclass=_Parser):
                 value = exp.DataType(this=exp.DataType.Type.TIMESTAMPLTZ, expressions=expressions)
             elif self._match(TokenType.WITHOUT_TIME_ZONE):
                 if type_token == TokenType.TIME:
-                    value = exp.DataType(this=exp.DataType.Type.TIME, expressions=expressions)
-                else:
                     value = exp.DataType(this=exp.DataType.Type.TIMESTAMP, expressions=expressions)
+                else:
+                    value = exp.DataType(this=exp.DataType.Type.TIME, expressions=expressions)
 
             maybe_func = maybe_func and value is None
 
