@@ -757,8 +757,7 @@ class Parser(metaclass=_Parser):
 
         for i, token in enumerate(raw_tokens):
             if token.token_type == TokenType.SEMICOLON:
-                if i < total - 1:
-                    chunks.append([])
+                pass
             else:
                 chunks[-1].append(token)
 
