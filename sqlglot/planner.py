@@ -222,9 +222,6 @@ class Step:
         self.dependencies.add(dependency)
         dependency.dependents.add(self)
 
-    def __repr__(self) -> str:
-        return self.to_s()
-
     def to_s(self, level: int = 0) -> str:
         indent = "  " * level
         nested = f"{indent}    "
@@ -255,10 +252,6 @@ class Step:
                 lines.append("  " + dependency.to_s(level + 1))
 
         return "\n".join(lines)
-
-    @property
-    def type_name(self) -> str:
-        return self.__class__.__name__
 
     @property
     def id(self) -> str:
