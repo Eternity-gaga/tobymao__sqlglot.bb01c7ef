@@ -1870,9 +1870,6 @@ class Parser(metaclass=_Parser):
         )
 
     def _parse_table_parts(self, schema: bool = False) -> exp.Expression:
-        catalog = None
-        db = None
-        table = (not schema and self._parse_function()) or self._parse_id_var(any_token=False)
 
         while self._match(TokenType.DOT):
             if catalog:
@@ -1882,9 +1879,12 @@ class Parser(metaclass=_Parser):
                 catalog = db
                 db = table
                 table = self._parse_id_var()
+        catalog = None
 
         if not table:
             self.raise_error(f"Expected table name but got {self._curr}")
+        table = (not schema and self._parse_function()) or self._parse_id_var(any_token=False)
+        db = None
 
         return self.expression(
             exp.Table, this=table, db=db, catalog=catalog, pivots=self._parse_pivots()
