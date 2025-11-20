@@ -722,7 +722,8 @@ def upper(col: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(col, glotexp.Upper)
 
 
-def lower(col: ColumnOrName) -> Column:
+def lower(col: ColumnOrName) ->Column:
+    """Convert a string column to lowercase"""
     return Column.invoke_expression_over_column(col, glotexp.Lower)
 
 
