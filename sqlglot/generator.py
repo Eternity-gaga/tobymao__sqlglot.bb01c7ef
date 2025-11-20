@@ -1304,16 +1304,10 @@ class Generator:
         return f":{expression.name}" if expression.name else "?"
 
     def subquery_sql(self, expression: exp.Subquery) -> str:
+        """Generates SQL for a subquery expression."""
         alias = self.sql(expression, "alias")
-
-        sql = self.query_modifiers(
-            expression,
-            self.wrap(expression),
-            self.expressions(expression, key="pivots", sep=" "),
-            f" AS {alias}" if alias else "",
-        )
-
-        return self.prepend_ctes(expression, sql)
+        alias = f" AS {alias}" if alias else ""
+        return f"({self.sql(expression, 'this')}){alias}"
 
     def qualify_sql(self, expression: exp.Qualify) -> str:
         this = self.indent(self.sql(expression, "this"))
