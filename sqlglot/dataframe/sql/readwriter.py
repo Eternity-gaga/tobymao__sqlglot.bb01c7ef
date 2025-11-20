@@ -26,49 +26,6 @@ class DataFrameReader:
 
 
 class DataFrameWriter:
-    def __init__(
-        self,
-        df: DataFrame,
-        spark: t.Optional[SparkSession] = None,
-        mode: t.Optional[str] = None,
-        by_name: bool = False,
-    ):
-        self._df = df
-        self._spark = spark or df.spark
-        self._mode = mode
-        self._by_name = by_name
-
-    def copy(self, **kwargs) -> DataFrameWriter:
-        return DataFrameWriter(
-            **{
-                k[1:] if k.startswith("_") else k: v
-                for k, v in object_to_dict(self, **kwargs).items()
-            }
-        )
-
-    def sql(self, **kwargs) -> t.List[str]:
-        return self._df.sql(**kwargs)
-
-    def mode(self, saveMode: t.Optional[str]) -> DataFrameWriter:
-        return self.copy(_mode=saveMode)
-
-    @property
-    def byName(self):
-        return self.copy(by_name=True)
-
-    def insertInto(self, tableName: str, overwrite: t.Optional[bool] = None) -> DataFrameWriter:
-        output_expression_container = exp.Insert(
-            **{
-                "this": exp.to_table(tableName),
-                "overwrite": overwrite,
-            }
-        )
-        df = self._df.copy(output_expression_container=output_expression_container)
-        if self._by_name:
-            columns = sqlglot.schema.column_names(tableName, only_visible=True)
-            df = df._convert_leaf_to_cte().select(*columns)
-
-        return self.copy(_df=df)
 
     def saveAsTable(self, name: str, format: t.Optional[str] = None, mode: t.Optional[str] = None):
         if format is not None:
@@ -87,3 +44,46 @@ class DataFrameWriter:
             replace=replace,
         )
         return self.copy(_df=self._df.copy(output_expression_container=output_expression_container))
+
+    def sql(self, **kwargs) -> t.List[str]:
+        return self._df.sql(**kwargs)
+
+    def copy(self, **kwargs) -> DataFrameWriter:
+        return DataFrameWriter(
+            **{
+                k[1:] if k.startswith("_") else k: v
+                for k, v in object_to_dict(self, **kwargs).items()
+            }
+        )
+
+    def mode(self, saveMode: t.Optional[str]) -> DataFrameWriter:
+        return self.copy(_mode=saveMode)
+
+    def insertInto(self, tableName: str, overwrite: t.Optional[bool] = None) -> DataFrameWriter:
+        output_expression_container = exp.Insert(
+            **{
+                "this": exp.to_table(tableName),
+                "overwrite": overwrite,
+            }
+        )
+        df = self._df.copy(output_expression_container=output_expression_container)
+        if self._by_name:
+            columns = sqlglot.schema.column_names(tableName, only_visible=True)
+            df = df._convert_leaf_to_cte().select(*columns)
+
+        return self.copy(_df=df)
+    def __init__(
+        self,
+        df: DataFrame,
+        spark: t.Optional[SparkSession] = None,
+        mode: t.Optional[str] = None,
+        by_name: bool = False,
+    ):
+        self._df = df
+        self._spark = spark or df.spark
+        self._mode = mode
+        self._by_name = by_name
+
+    @property
+    def byName(self):
+        return self.copy(by_name=True)
