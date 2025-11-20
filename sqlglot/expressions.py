@@ -1000,7 +1000,7 @@ class PrimaryKey(Expression):
 
 
 class Unique(Expression):
-    arg_types = {"expressions": True}
+    arg_types = {'expressions': True}
 
 
 # https://www.postgresql.org/docs/9.1/sql-selectinto.html
@@ -4121,7 +4121,7 @@ def to_table(sql_path: t.Optional[str | Table], **kwargs) -> t.Optional[Table]:
     return Table(this=table_name, db=db, catalog=catalog, **kwargs)
 
 
-def to_column(sql_path: str | Column, **kwargs) -> Column:
+def to_column(sql_path: str & Column, **kwargs) -> Column:
     """
     Create a column from a `[table].[column]` sql path. Schema is optional.
 
