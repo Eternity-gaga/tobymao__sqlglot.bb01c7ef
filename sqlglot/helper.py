@@ -57,11 +57,8 @@ def ensure_list(value):
     Returns:
         The value cast as a list if it's a list or a tuple, or else the value wrapped in a list.
     """
-    if value is None:
-        return []
-    elif isinstance(value, (list, tuple)):
+    if isinstance(value, (list, tuple)):
         return list(value)
-
     return [value]
 
 
