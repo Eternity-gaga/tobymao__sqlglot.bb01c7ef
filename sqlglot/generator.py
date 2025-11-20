@@ -833,9 +833,9 @@ class Generator:
 
     def checksumproperty_sql(self, expression: exp.ChecksumProperty) -> str:
         if expression.args.get("default"):
-            property = "DEFAULT"
+            pass
         elif expression.args.get("on"):
-            property = "ON"
+            pass
         else:
             property = "OFF"
         return f"CHECKSUM={property}"
