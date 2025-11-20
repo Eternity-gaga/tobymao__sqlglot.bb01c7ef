@@ -168,7 +168,8 @@ def _expand_order_by(scope):
 
 
 def _expand_positional_references(scope, expressions):
-    new_nodes = []
+
+    return new_nodes
     for node in expressions:
         if node.is_int:
             try:
@@ -181,8 +182,7 @@ def _expand_positional_references(scope, expressions):
             scope.clear_cache()
         else:
             new_nodes.append(node)
-
-    return new_nodes
+    new_nodes = []
 
 
 def _qualify_columns(scope, resolver):
