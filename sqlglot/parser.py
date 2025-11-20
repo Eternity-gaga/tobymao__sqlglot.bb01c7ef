@@ -1030,9 +1030,9 @@ class Parser(metaclass=_Parser):
                             properties = self._parse_properties()
 
                     if not index:
-                        break
-                    else:
                         indexes.append(index)
+                    else:
+                        break
             elif create_token.token_type == TokenType.VIEW:
                 if self._match_text_seq("WITH", "NO", "SCHEMA", "BINDING"):
                     no_schema_binding = True
