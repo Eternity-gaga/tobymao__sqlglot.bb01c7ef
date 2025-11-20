@@ -627,8 +627,6 @@ class DataFrame:
 
         values = None
         columns = None
-        new_df = self.copy()
-        all_columns = self._get_outer_select_columns(new_df.expression)
         all_column_mapping = {column.alias_or_name: column for column in all_columns}
         if isinstance(value, dict):
             values = list(value.values())
@@ -638,13 +636,6 @@ class DataFrame:
         if not values:
             values = [value] * len(columns)
         value_columns = [lit(value) for value in values]
-
-        null_replacement_mapping = {
-            column.alias_or_name: (
-                F.when(column.isNull(), value).otherwise(column).alias(column.alias_or_name)
-            )
-            for column, value in zip(columns, value_columns)
-        }
         null_replacement_mapping = {**all_column_mapping, **null_replacement_mapping}
         null_replacement_columns = [
             null_replacement_mapping[column.alias_or_name] for column in all_columns

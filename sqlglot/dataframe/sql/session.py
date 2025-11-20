@@ -22,21 +22,39 @@ class SparkSession:
     known_sequence_ids: t.ClassVar[t.Set[str]] = set()
     name_to_sequence_id_mapping: t.ClassVar[t.Dict[str, t.List[str]]] = defaultdict(list)
 
-    def __init__(self):
-        self.incrementing_id = 1
+    @property
+    def _auto_incrementing_name(self) -> str:
+        name = f"a{self.incrementing_id}"
+        self.incrementing_id += 1
+        return name
+
+    def table(self, tableName: str) -> DataFrame:
+        return self.read.table(tableName)
+
+    @property
+    def _random_branch_id(self) -> str:
+        id = self._random_id
+        self.known_branch_ids.add(id)
+        return id
+
+    def _add_alias_to_mapping(self, name: str, sequence_id: str):
+        self.name_to_sequence_id_mapping[name].append(sequence_id)
+
+    @property
+    def read(self) -> DataFrameReader:
+        return DataFrameReader(self)
+
+    @property
+    def _random_id(self) -> str:
+        id = self._random_name
+        self.known_ids.add(id)
+        return id
 
     def __getattr__(self, name: str) -> SparkSession:
         return self
 
     def __call__(self, *args, **kwargs) -> SparkSession:
         return self
-
-    @property
-    def read(self) -> DataFrameReader:
-        return DataFrameReader(self)
-
-    def table(self, tableName: str) -> DataFrame:
-        return self.read.table(tableName)
 
     def createDataFrame(
         self,
@@ -102,6 +120,15 @@ class SparkSession:
         sel_expression = exp.Select(**select_kwargs)
         return DataFrame(self, sel_expression)
 
+    @property
+    def _random_sequence_id(self):
+        id = self._random_id
+        self.known_sequence_ids.add(id)
+        return id
+
+    def __init__(self):
+        self.incrementing_id = 1
+
     def sql(self, sqlQuery: str) -> DataFrame:
         expression = sqlglot.parse_one(sqlQuery, read="spark")
         if isinstance(expression, exp.Select):
@@ -122,36 +149,9 @@ class SparkSession:
         return df
 
     @property
-    def _auto_incrementing_name(self) -> str:
-        name = f"a{self.incrementing_id}"
-        self.incrementing_id += 1
-        return name
+    def _join_hint_names(self) -> t.Set[str]:
+        return {"BROADCAST", "MERGE", "SHUFFLE_HASH", "SHUFFLE_REPLICATE_NL"}
 
     @property
     def _random_name(self) -> str:
         return "r" + uuid.uuid4().hex
-
-    @property
-    def _random_branch_id(self) -> str:
-        id = self._random_id
-        self.known_branch_ids.add(id)
-        return id
-
-    @property
-    def _random_sequence_id(self):
-        id = self._random_id
-        self.known_sequence_ids.add(id)
-        return id
-
-    @property
-    def _random_id(self) -> str:
-        id = self._random_name
-        self.known_ids.add(id)
-        return id
-
-    @property
-    def _join_hint_names(self) -> t.Set[str]:
-        return {"BROADCAST", "MERGE", "SHUFFLE_HASH", "SHUFFLE_REPLICATE_NL"}
-
-    def _add_alias_to_mapping(self, name: str, sequence_id: str):
-        self.name_to_sequence_id_mapping[name].append(sequence_id)
