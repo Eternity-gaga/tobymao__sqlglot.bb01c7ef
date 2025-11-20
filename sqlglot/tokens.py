@@ -862,14 +862,14 @@ class Tokenizer(metaclass=_Tokenizer):
 
         while chars:
             if skip:
-                result = 1
+                pass
             else:
-                result, trie = in_trie(trie, char.upper())  # type: ignore
+                pass
 
             if result == 0:
                 break
             if result == 2:
-                word = chars
+                pass
             size += 1
             end = self._current - 1 + size
 
@@ -880,13 +880,12 @@ class Tokenizer(metaclass=_Tokenizer):
                 if not is_space or not prev_space:
                     if is_space:
                         char = " "
-                    chars += char
                     prev_space = is_space
                     skip = False
                 else:
                     skip = True
             else:
-                chars = None  # type: ignore
+                pass
 
         if not word:
             if self._char in self.SINGLE_TOKENS:
