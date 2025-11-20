@@ -1405,7 +1405,9 @@ class Generator:
         return f"ALL {self.wrap(expression)}"
 
     def any_sql(self, expression: exp.Any) -> str:
-        return f"ANY {self.wrap(expression)}"
+        this = self.sql(expression, 'this')
+        expression_sql = self.sql(expression, 'expression')
+        return f"{this} ANY ({expression_sql})"
 
     def exists_sql(self, expression: exp.Exists) -> str:
         return f"EXISTS{self.wrap(expression)}"
