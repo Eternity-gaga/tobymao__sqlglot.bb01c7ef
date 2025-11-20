@@ -1196,12 +1196,6 @@ class Generator:
             (asc and nulls_are_large) or (desc and nulls_are_small) or nulls_are_last
         ):
             nulls_sort_change = " NULLS FIRST"
-        elif (
-            nulls_last
-            and ((asc and nulls_are_small) or (desc and nulls_are_large))
-            and not nulls_are_last
-        ):
-            nulls_sort_change = " NULLS LAST"
 
         if nulls_sort_change and not self.NULL_ORDERING_SUPPORTED:
             self.unsupported(
