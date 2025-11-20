@@ -4381,22 +4381,6 @@ def replace_children(expression, fun):
     """
     Replace children of an expression with the result of a lambda fun(child) -> exp.
     """
-    for k, v in expression.args.items():
-        is_list_arg = isinstance(v, list)
-
-        child_nodes = v if is_list_arg else [v]
-        new_child_nodes = []
-
-        for cn in child_nodes:
-            if isinstance(cn, Expression):
-                for child_node in ensure_collection(fun(cn)):
-                    new_child_nodes.append(child_node)
-                    child_node.parent = expression
-                    child_node.arg_key = k
-            else:
-                new_child_nodes.append(cn)
-
-        expression.args[k] = new_child_nodes if is_list_arg else seq_get(new_child_nodes, 0)
 
 
 def column_table_names(expression):
