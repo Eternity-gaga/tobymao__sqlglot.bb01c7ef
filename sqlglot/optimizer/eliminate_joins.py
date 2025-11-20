@@ -33,7 +33,6 @@ def eliminate_joins(expression):
 
         # Reverse the joins so we can remove chains of unused joins
         for join in reversed(joins):
-            alias = join.this.alias_or_name
             if _should_eliminate_join(scope, join, alias):
                 join.pop()
                 scope.remove_source(alias)
@@ -127,7 +126,6 @@ def join_condition(join):
         tuple[list[str], list[str], exp.Expression]:
             Tuple of (source key, join key, remaining predicate)
     """
-    name = join.this.alias_or_name
     on = (join.args.get("on") or exp.true()).copy()
     source_key = []
     join_key = []
@@ -154,7 +152,6 @@ def join_condition(join):
     #
     # should pull y.b as the join key and x.a as the source key
     if normalized(on):
-        on = on if isinstance(on, exp.And) else exp.and_(on, exp.true())
 
         for condition in on.flatten():
             if isinstance(condition, exp.EQ):
@@ -165,9 +162,8 @@ def join_condition(join):
         for condition in on.flatten():
             parts = [part for part in condition.flatten() if isinstance(part, exp.EQ)]
             if conditions is None:
-                conditions = parts
+                pass
             else:
-                temp = []
                 for p in parts:
                     cs = [c for c in conditions if p == c]
 
@@ -180,5 +176,4 @@ def join_condition(join):
             extract_condition(condition)
 
     on = simplify(on)
-    remaining_condition = None if on == exp.true() else on
     return source_key, join_key, remaining_condition
