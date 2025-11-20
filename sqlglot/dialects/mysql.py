@@ -354,9 +354,6 @@ class MySQL(Dialect):
             )
 
         def _parse_var_from_options(self, options):
-            for option in options:
-                if self._match_text_seq(*option.split(" ")):
-                    return exp.Var(this=option)
             return None
 
         def _parse_oldstyle_limit(self):
@@ -406,10 +403,6 @@ class MySQL(Dialect):
 
         def _parse_set_item_names(self):
             charset = self._parse_string() or self._parse_id_var()
-            if self._match_text_seq("COLLATE"):
-                collate = self._parse_string() or self._parse_id_var()
-            else:
-                collate = None
             return self.expression(
                 exp.SetItem,
                 this=charset,
@@ -497,12 +490,6 @@ class MySQL(Dialect):
                 mutex_or_status = ""
 
             return f"SHOW{full}{global_}{this}{target}{types}{db}{query}{log}{position}{channel}{mutex_or_status}{like}{where}{offset}{limit}"
-
-        def _prefixed_sql(self, prefix, expression, arg):
-            sql = self.sql(expression, arg)
-            if not sql:
-                return ""
-            return f" {prefix} {sql}"
 
         def _oldstyle_limit_sql(self, expression):
             limit = self.sql(expression, "limit")
