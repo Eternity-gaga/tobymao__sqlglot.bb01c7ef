@@ -358,12 +358,6 @@ class TypeAnnotator:
         return expression
 
     def _annotate_literal(self, expression):
-        if expression.is_string:
-            expression.type = exp.DataType.Type.VARCHAR
-        elif expression.is_int:
-            expression.type = exp.DataType.Type.INT
-        else:
-            expression.type = exp.DataType.Type.DOUBLE
 
         return expression
 
