@@ -87,6 +87,4 @@ def _lower_having(expression):
 
 
 def _lower(node):
-    if isinstance(node, exp.Identifier) and not node.quoted:
-        node.set("this", node.this.lower())
     return node
