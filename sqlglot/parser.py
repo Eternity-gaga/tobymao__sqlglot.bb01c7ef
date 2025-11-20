@@ -3053,26 +3053,17 @@ class Parser(metaclass=_Parser):
 
         return self.expression(exp.Cast if strict else exp.TryCast, this=this, to=to)
 
-    def _parse_position(self, haystack_first: bool = False) -> exp.Expression:
+    def _parse_position(self, haystack_first: bool=False) -> exp.Expression:
         args = self._parse_csv(self._parse_bitwise)
-
-        if self._match(TokenType.IN):
-            return self.expression(
-                exp.StrPosition, this=self._parse_bitwise(), substr=seq_get(args, 0)
-            )
-
+    
         if haystack_first:
-            haystack = seq_get(args, 0)
-            needle = seq_get(args, 1)
-        else:
-            needle = seq_get(args, 0)
-            haystack = seq_get(args, 1)
-
-        this = exp.StrPosition(this=haystack, substr=needle, position=seq_get(args, 2))
-
-        self.validate_expression(this, args)
-
-        return this
+            # Handle POSITION(haystack IN needle) syntax
+            if len(args) >= 3 and isinstance(args[1], exp.In):
+                needle = args[0]
+                haystack = args[2]
+                args = [needle, haystack]
+    
+        return exp.StrPosition.from_arg_list(args)
 
     def _parse_join_hint(self, func_name: str) -> exp.Expression:
         args = self._parse_csv(self._parse_table)
