@@ -1649,12 +1649,11 @@ class Generator:
         return f"RENAME TO {this}"
 
     def altertable_sql(self, expression: exp.AlterTable) -> str:
-        actions = expression.args["actions"]
 
         if isinstance(actions[0], exp.ColumnDef):
-            actions = self.expressions(expression, "actions", prefix="ADD COLUMN ")
+            pass
         elif isinstance(actions[0], exp.Schema):
-            actions = self.expressions(expression, "actions", prefix="ADD COLUMNS ")
+            pass
         elif isinstance(actions[0], exp.Delete):
             actions = self.expressions(expression, "actions", flat=True)
         else:
