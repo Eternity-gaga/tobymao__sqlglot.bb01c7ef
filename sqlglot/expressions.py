@@ -215,10 +215,37 @@ class Expression(metaclass=_Expression):
         self._type = dtype  # type: ignore
 
     def __deepcopy__(self, memo):
-        copy = self.__class__(**deepcopy(self.args))
-        copy.comments = self.comments
-        copy.type = self.type
-        return copy
+        """Creates a deep copy of the expression.
+    
+        Args:
+            memo: Dictionary used by the deepcopy function to track copied objects.
+    
+        Returns:
+            A deep copy of the expression.
+        """
+        cls = self.__class__
+        result = cls.__new__(cls)
+        memo[id(self)] = result
+    
+        # Copy all arguments deeply
+        args = {}
+        for k, v in self.args.items():
+            if isinstance(v, Expression):
+                args[k] = deepcopy(v, memo)
+            elif isinstance(v, list):
+                args[k] = [deepcopy(i, memo) if isinstance(i, Expression) else i for i in v]
+            else:
+                args[k] = v
+    
+        result.__dict__ = {
+            "args": args,
+            "parent": None,  # Parent will be set in copy()
+            "arg_key": None,
+            "comments": deepcopy(self.comments, memo),
+            "_type": deepcopy(self._type, memo),
+        }
+    
+        return result
 
     def copy(self):
         """
