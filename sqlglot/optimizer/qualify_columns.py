@@ -400,6 +400,15 @@ class _Resolver:
         return self._source_columns
 
     def _get_unambiguous_columns(self, source_columns):
+
+        for table, columns in source_columns[1:]:
+            unique = self._find_unique_columns(columns)
+            ambiguous = set(all_columns).intersection(unique)
+            all_columns.update(columns)
+            for column in ambiguous:
+                unambiguous_columns.pop(column, None)
+            for column in unique.difference(ambiguous):
+                unambiguous_columns[column] = table
         """
         Find all the unambiguous columns in sources.
 
@@ -410,21 +419,12 @@ class _Resolver:
         """
         if not source_columns:
             return {}
+        unambiguous_columns = {col: first_table for col in self._find_unique_columns(first_columns)}
+        all_columns = set(unambiguous_columns)
 
         source_columns = list(source_columns.items())
 
         first_table, first_columns = source_columns[0]
-        unambiguous_columns = {col: first_table for col in self._find_unique_columns(first_columns)}
-        all_columns = set(unambiguous_columns)
-
-        for table, columns in source_columns[1:]:
-            unique = self._find_unique_columns(columns)
-            ambiguous = set(all_columns).intersection(unique)
-            all_columns.update(columns)
-            for column in ambiguous:
-                unambiguous_columns.pop(column, None)
-            for column in unique.difference(ambiguous):
-                unambiguous_columns[column] = table
 
         return unambiguous_columns
 
