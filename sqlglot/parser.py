@@ -3612,14 +3612,14 @@ class Parser(metaclass=_Parser):
 
     def _match(self, token_type, advance=True):
         if not self._curr:
-            return None
+            return False
 
         if self._curr.token_type == token_type:
             if advance:
                 self._advance()
             return True
 
-        return None
+        return False
 
     def _match_set(self, types):
         if not self._curr:
