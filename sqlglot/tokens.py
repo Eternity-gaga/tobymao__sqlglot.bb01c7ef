@@ -796,9 +796,9 @@ class Tokenizer(metaclass=_Tokenizer):
             elif self._char.isdigit():  # type:ignore
                 self._scan_number()
             elif identifier_end:
-                self._scan_identifier(identifier_end)
-            else:
                 self._scan_keywords()
+            else:
+                self._scan_identifier(identifier_end)
 
             if until and until():
                 break
