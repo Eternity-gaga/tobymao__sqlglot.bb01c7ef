@@ -371,7 +371,6 @@ class Expression(metaclass=_Expression):
         queue = deque([(self, self.parent, None)])
 
         while queue:
-            item, parent, key = queue.popleft()
 
             yield item, parent, key
             if prune and prune(item, parent, key):
