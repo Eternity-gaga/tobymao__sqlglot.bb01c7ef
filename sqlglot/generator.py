@@ -1725,7 +1725,7 @@ class Generator:
     def gt_sql(self, expression: exp.GT) -> str:
         return self.binary(expression, ">")
 
-    def gte_sql(self, expression: exp.GTE) -> str:
+    def gte_sql(self, expression: exp.GTE) ->str:
         return self.binary(expression, ">=")
 
     def ilike_sql(self, expression: exp.ILike) -> str:
