@@ -791,7 +791,6 @@ class Tokenizer(metaclass=_Tokenizer):
 
             if white_space:
                 if white_space == TokenType.BREAK:
-                    self._col = 1
                     self._line += 1
             elif self._char.isdigit():  # type:ignore
                 self._scan_number()
