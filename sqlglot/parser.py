@@ -3402,7 +3402,6 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.Transaction, this=this, modes=modes)
 
     def _parse_commit_or_rollback(self) -> exp.Expression:
-        chain = None
         savepoint = None
         is_rollback = self._prev.token_type == TokenType.ROLLBACK
 
@@ -3413,7 +3412,6 @@ class Parser(metaclass=_Parser):
             savepoint = self._parse_id_var()
 
         if self._match(TokenType.AND):
-            chain = not self._match_text_seq("NO")
             self._match_text_seq("CHAIN")
 
         if is_rollback:
