@@ -372,17 +372,17 @@ class TypeAnnotator:
         return self._annotate_args(expression)
 
     def _annotate_by_args(self, expression, *args, promote=False):
-        self._annotate_args(expression)
-        expressions = []
+        for expr in expressions:
+            last_datatype = self._maybe_coerce(last_datatype or expr.type, expr.type)
         for arg in args:
             arg_expr = expression.args.get(arg)
             expressions.extend(expr for expr in ensure_list(arg_expr) if expr)
 
-        last_datatype = None
-        for expr in expressions:
-            last_datatype = self._maybe_coerce(last_datatype or expr.type, expr.type)
+        return expression
+        self._annotate_args(expression)
+        expressions = []
 
-        expression.type = last_datatype or exp.DataType.Type.UNKNOWN
+        last_datatype = None
 
         if promote:
             if expression.type.this in exp.DataType.INTEGER_TYPES:
@@ -390,4 +390,4 @@ class TypeAnnotator:
             elif expression.type.this in exp.DataType.FLOAT_TYPES:
                 expression.type = exp.DataType.Type.DOUBLE
 
-        return expression
+        expression.type = last_datatype or exp.DataType.Type.UNKNOWN
