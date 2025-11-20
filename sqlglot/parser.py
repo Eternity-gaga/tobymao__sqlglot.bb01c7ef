@@ -814,9 +814,6 @@ class Parser(metaclass=_Parser):
             end_context=end_context,
         )
 
-        if self.error_level == ErrorLevel.IMMEDIATE:
-            raise error
-
         self.errors.append(error)
 
     def expression(
