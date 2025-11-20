@@ -1530,8 +1530,9 @@ class Generator:
         return f"REFERENCES {this}{expressions}{options}"
 
     def anonymous_sql(self, expression: exp.Anonymous) -> str:
-        args = self.format_args(*expression.expressions)
-        return f"{self.normalize_func(self.sql(expression, 'this'))}({args})"
+        """Generates SQL for an anonymous function call."""
+        args = self.expressions(expression, flat=True)
+        return f"{self.sql(expression, 'this')}({args})"
 
     def paren_sql(self, expression: exp.Paren) -> str:
         if isinstance(expression.unnest(), exp.Select):
