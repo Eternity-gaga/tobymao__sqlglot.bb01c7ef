@@ -1607,10 +1607,10 @@ class Parser(metaclass=_Parser):
         index = self._index
 
         if self._match(TokenType.L_PAREN):
+            columns = None
+        else:
             columns = self._parse_csv(lambda: self._parse_column_def(self._parse_id_var()))
             self._match_r_paren() if columns else self._retreat(index)
-        else:
-            columns = None
 
         if not alias and not columns:
             return None
