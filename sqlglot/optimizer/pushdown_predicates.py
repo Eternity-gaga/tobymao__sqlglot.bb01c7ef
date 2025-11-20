@@ -20,8 +20,6 @@ def pushdown_predicates(expression):
     Returns:
         sqlglot.Expression: optimized expression
     """
-    root = build_scope(expression)
-    scope_ref_count = root.ref_count()
 
     for scope in reversed(list(root.traverse())):
         select = scope.expression
