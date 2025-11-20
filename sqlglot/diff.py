@@ -288,12 +288,14 @@ def _is_same_type(source: exp.Expression, target: exp.Expression) -> bool:
     return False
 
 
-def _expression_only_args(expression: exp.Expression) -> t.List[exp.Expression]:
-    args: t.List[t.Union[exp.Expression, t.List]] = []
-    if expression:
-        for a in expression.args.values():
-            args.extend(ensure_collection(a))
-    return [a for a in args if isinstance(a, exp.Expression)]
+def _expression_only_args(expression: exp.Expression) ->t.List[exp.Expression]:
+    """Returns a list of all direct child expressions of the given expression"""
+    args = []
+    for arg in expression.args.values():
+        for node in ensure_collection(arg):
+            if isinstance(node, exp.Expression):
+                args.append(node)
+    return args
 
 
 def _lcs(
