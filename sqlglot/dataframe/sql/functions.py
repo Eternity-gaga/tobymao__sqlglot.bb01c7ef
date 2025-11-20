@@ -1213,8 +1213,19 @@ def map_zip_with(
     return Column.invoke_anonymous_function(col1, "MAP_ZIP_WITH", col2, Column(f_expression))
 
 
-def _lambda_quoted(value: str) -> t.Optional[bool]:
-    return False if value == "_" else None
+def _lambda_quoted(value: str) ->t.Optional[bool]:
+    """Determines if a lambda variable name should be quoted in SQL.
+    
+    Args:
+        value: The variable name to check
+        
+    Returns:
+        bool: True if the name should be quoted, False otherwise
+    """
+    # Simple implementation - quote if not alphanumeric or starts with number
+    if not value.isidentifier() or value[0].isdigit():
+        return True
+    return False
 
 
 def _get_lambda_from_func(lambda_expression: t.Callable):
