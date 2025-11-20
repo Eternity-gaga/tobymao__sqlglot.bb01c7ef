@@ -3045,7 +3045,7 @@ class Parser(metaclass=_Parser):
         this = self._parse_column()
 
         if self._match(TokenType.USING):
-            to = self.expression(exp.CharacterSet, this=self._parse_var())
+            pass
         elif self._match(TokenType.COMMA):
             to = self._parse_types()
         else:
