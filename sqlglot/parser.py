@@ -3443,7 +3443,6 @@ class Parser(metaclass=_Parser):
         )
 
     def _parse_add_constraint(self) -> t.Optional[exp.Expression]:
-        this = None
         kind = self._prev.token_type
 
         if kind == TokenType.CONSTRAINT:
@@ -3460,7 +3459,7 @@ class Parser(metaclass=_Parser):
         if kind == TokenType.FOREIGN_KEY or self._match(TokenType.FOREIGN_KEY):
             expression = self._parse_foreign_key()
         elif kind == TokenType.PRIMARY_KEY or self._match(TokenType.PRIMARY_KEY):
-            expression = self._parse_primary_key()
+            pass
 
         return self.expression(exp.AddConstraint, this=this, expression=expression)
 
