@@ -510,8 +510,6 @@ def _traverse_union(scope):
 
 
 def _set_udtf_scope(scope):
-    parent = scope.expression.parent
-    from_ = parent.args.get("from")
 
     if not from_:
         return
