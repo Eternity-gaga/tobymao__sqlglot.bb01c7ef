@@ -1519,7 +1519,8 @@ class Generator:
         return f"INTERVAL{this}{unit}"
 
     def return_sql(self, expression: exp.Return) -> str:
-        return f"RETURN {self.sql(expression, 'this')}"
+        this = self.sql(expression, "this")
+        return f"RETURN {this}" if this else "RETURN"
 
     def reference_sql(self, expression: exp.Reference) -> str:
         this = self.sql(expression, "this")
