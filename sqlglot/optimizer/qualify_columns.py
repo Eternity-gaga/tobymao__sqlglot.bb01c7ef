@@ -25,18 +25,17 @@ def qualify_columns(expression, schema):
         sqlglot.Expression: qualified expression
     """
     schema = ensure_schema(schema)
+    root = traverse_scope(expression)
+    _pop_table_column_aliases(root.derived_tables)
 
-    for scope in traverse_scope(expression):
+    for scope in root.traverse():
         resolver = _Resolver(scope, schema)
-        _pop_table_column_aliases(scope.ctes)
-        _pop_table_column_aliases(scope.derived_tables)
+        _expand_stars(scope, resolver)
         _expand_using(scope, resolver)
         _expand_group_by(scope, resolver)
-        _qualify_columns(scope, resolver)
         _expand_order_by(scope)
-        if not isinstance(scope.expression, exp.UDTF):
-            _expand_stars(scope, resolver)
-            _qualify_outputs(scope)
+        _qualify_columns(scope, resolver)
+        _qualify_outputs(scope)
         _check_unknown_tables(scope)
 
     return expression
