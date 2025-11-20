@@ -558,9 +558,6 @@ def _traverse_derived_tables(derived_tables, scope, scope_type):
             alias = derived_table.alias
             sources[alias] = child_scope
 
-            if recursive_scope:
-                child_scope.add_source(alias, recursive_scope)
-
         # append the final child_scope yielded
         if is_cte:
             scope.cte_scopes.append(child_scope)
