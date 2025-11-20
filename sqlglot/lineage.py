@@ -77,13 +77,6 @@ def lineage(
         upstream: t.Optional[Node] = None,
     ) -> Node:
         if isinstance(scope.expression, exp.Union):
-            for scope in scope.union_scopes:
-                node = to_node(
-                    column_name,
-                    scope=scope,
-                    scope_name=scope_name,
-                    upstream=upstream,
-                )
             return node
 
         select = next(select for select in scope.selects if select.alias_or_name == column_name)
