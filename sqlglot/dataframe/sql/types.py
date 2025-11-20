@@ -199,8 +199,9 @@ class StructType(DataType):
     def __len__(self) -> int:
         return len(self.fields)
 
-    def __repr__(self) -> str:
-        return f"StructType({', '.join(str(field) for field in self)})"
+    def __repr__(self) ->str:
+        """TODO: Implement this function"""
+        return f"StructType([{', '.join(repr(f) for f in self.fields)}])"
 
     def simpleString(self) -> str:
         return f"struct<{', '.join(x.simpleString() for x in self)}>"
