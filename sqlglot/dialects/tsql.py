@@ -335,7 +335,7 @@ class TSQL(Dialect):
                     kind="CONTAINED IN",
                 )
             elif self._match(TokenType.ALL):
-                system_time = self.expression(exp.SystemTime, kind="ALL")
+                pass
             else:
                 system_time = None
                 self.raise_error("Unable to parse FOR SYSTEM_TIME clause")
