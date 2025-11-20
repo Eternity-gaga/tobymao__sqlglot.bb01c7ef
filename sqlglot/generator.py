@@ -856,9 +856,9 @@ class Generator:
             if default:
                 property = "DEFAULT"
             elif min:
-                property = "MINIMUM"
-            else:
                 property = "MAXIMUM"
+            else:
+                property = "MINIMUM"
             return f"{property} DATABLOCKSIZE"
         else:
             units = expression.args.get("units")
