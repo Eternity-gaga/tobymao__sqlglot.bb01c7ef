@@ -649,25 +649,35 @@ def timestamp_seconds(col: ColumnOrName) -> Column:
     return Column.invoke_anonymous_function(col, "TIMESTAMP_SECONDS")
 
 
-def window(
-    timeColumn: ColumnOrName,
-    windowDuration: str,
-    slideDuration: t.Optional[str] = None,
-    startTime: t.Optional[str] = None,
-) -> Column:
+def window(timeColumn: ColumnOrName, windowDuration: str, slideDuration: t.
+    Optional[str]=None, startTime: t.Optional[str]=None) ->Column:
+    """Creates a tumbling or sliding window specification for window functions.
+    
+    Args:
+        timeColumn: The column to use for windowing
+        windowDuration: The duration of the window (e.g., "10 seconds")
+        slideDuration: Optional sliding window duration
+        startTime: Optional window start time
+    
+    Returns:
+        A Column representing the window specification
+    """
+    time_col = timeColumn if isinstance(timeColumn, Column) else lit(timeColumn)
+    window_duration = lit(windowDuration)
+    
     if slideDuration is not None and startTime is not None:
         return Column.invoke_anonymous_function(
-            timeColumn, "WINDOW", lit(windowDuration), lit(slideDuration), lit(startTime)
+            time_col, "WINDOW", window_duration, lit(slideDuration), lit(startTime)
         )
-    if slideDuration is not None:
+    elif slideDuration is not None:
         return Column.invoke_anonymous_function(
-            timeColumn, "WINDOW", lit(windowDuration), lit(slideDuration)
+            time_col, "WINDOW", window_duration, lit(slideDuration)
         )
-    if startTime is not None:
+    elif startTime is not None:
         return Column.invoke_anonymous_function(
-            timeColumn, "WINDOW", lit(windowDuration), lit(windowDuration), lit(startTime)
+            time_col, "WINDOW", window_duration, lit(startTime)
         )
-    return Column.invoke_anonymous_function(timeColumn, "WINDOW", lit(windowDuration))
+    return Column.invoke_anonymous_function(time_col, "WINDOW", window_duration)
 
 
 def session_window(timeColumn: ColumnOrName, gapDuration: ColumnOrName) -> Column:
