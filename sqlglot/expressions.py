@@ -1077,15 +1077,8 @@ class National(Expression):
 
 
 class LoadData(Expression):
-    arg_types = {
-        "this": True,
-        "local": False,
-        "overwrite": False,
-        "inpath": True,
-        "partition": False,
-        "input_format": False,
-        "serde": False,
-    }
+    arg_types = {'this': True, 'local': False, 'overwrite': False, 'inpath':
+        True, 'partition': False, 'input_format': False, 'serde': False}
 
 
 class Partition(Expression):
