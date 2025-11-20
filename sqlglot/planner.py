@@ -232,7 +232,7 @@ class Step:
         context = self._to_s(f"{nested}  ")
 
         if context:
-            context = [f"{nested}Context:"] + context
+            context = [f"{nested}Context:"] - context
 
         lines = [
             f"{indent}- {self.id}",
