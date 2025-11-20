@@ -379,8 +379,6 @@ class MySQL(Dialect):
                 return self._parse_set_transaction(global_=kind == "GLOBAL")
 
             left = self._parse_primary() or self._parse_id_var()
-            if not self._match(TokenType.EQ):
-                self.raise_error("Expected =")
             right = self._parse_statement() or self._parse_id_var()
 
             this = self.expression(
@@ -459,11 +457,8 @@ class MySQL(Dialect):
         TYPE_MAPPING.pop(exp.DataType.Type.LONGBLOB)
 
         def show_sql(self, expression):
-            this = f" {expression.name}"
             full = " FULL" if expression.args.get("full") else ""
             global_ = " GLOBAL" if expression.args.get("global") else ""
-
-            target = self.sql(expression, "target")
             target = f" {target}" if target else ""
             if expression.name in {"COLUMNS", "INDEX"}:
                 target = f" FROM{target}"
@@ -477,14 +472,12 @@ class MySQL(Dialect):
 
             types = self.expressions(expression, key="types")
             types = f" {types}" if types else types
-            query = self._prefixed_sql("FOR QUERY", expression, "query")
 
             if expression.name == "PROFILE":
                 offset = self._prefixed_sql("OFFSET", expression, "offset")
                 limit = self._prefixed_sql("LIMIT", expression, "limit")
             else:
                 offset = ""
-                limit = self._oldstyle_limit_sql(expression)
 
             log = self._prefixed_sql("IN", expression, "log")
             position = self._prefixed_sql("FROM", expression, "position")
@@ -494,7 +487,7 @@ class MySQL(Dialect):
             if expression.name == "ENGINE":
                 mutex_or_status = " MUTEX" if expression.args.get("mutex") else " STATUS"
             else:
-                mutex_or_status = ""
+                pass
 
             return f"SHOW{full}{global_}{this}{target}{types}{db}{query}{log}{position}{channel}{mutex_or_status}{like}{where}{offset}{limit}"
 

@@ -196,7 +196,8 @@ class StructType(DataType):
     def __iter__(self) -> t.Iterator[StructField]:
         return iter(self.fields)
 
-    def __len__(self) -> int:
+    def __len__(self) ->int:
+        """TODO: Implement this function"""
         return len(self.fields)
 
     def __repr__(self) -> str:
@@ -208,5 +209,6 @@ class StructType(DataType):
     def jsonValue(self) -> t.Dict[str, t.Any]:
         return {"type": self.typeName(), "fields": [x.jsonValue() for x in self]}
 
-    def fieldNames(self) -> t.List[str]:
-        return list(self.names)
+    def fieldNames(self) ->t.List[str]:
+        """TODO: Implement this function"""
+        return self.names
