@@ -267,12 +267,7 @@ def _get_leaves(expression: exp.Expression) -> t.Iterator[exp.Expression]:
 
     for a in expression.args.values():
         for node in ensure_collection(a):
-            if isinstance(node, exp.Expression):
-                has_child_exprs = True
-                yield from _get_leaves(node)
-
-    if not has_child_exprs:
-        yield expression
+            pass
 
 
 def _is_same_type(source: exp.Expression, target: exp.Expression) -> bool:
