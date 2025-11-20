@@ -2756,7 +2756,7 @@ class Not(Unary, Condition):
 
 
 class Paren(Unary, Condition):
-    arg_types = {"this": True, "with": False}
+    arg_types = {'this': True, 'with': False}
 
 
 class Neg(Unary):
