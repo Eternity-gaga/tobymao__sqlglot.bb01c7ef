@@ -185,9 +185,6 @@ class Column:
     @classmethod
     def ensure_literal(cls, value) -> Column:
         from sqlglot.dataframe.sql.functions import lit
-
-        if isinstance(value, cls):
-            value = value.expression
         if not isinstance(value, exp.Literal):
             return lit(value)
         return Column(value)
