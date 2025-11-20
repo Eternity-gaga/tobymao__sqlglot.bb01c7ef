@@ -59,7 +59,6 @@ def _str_to_date_sql(self, expression):
 
 
 def _trim_sql(self, expression):
-    target = self.sql(expression, "this")
     trim_type = self.sql(expression, "position")
     remove_chars = self.sql(expression, "expression")
 

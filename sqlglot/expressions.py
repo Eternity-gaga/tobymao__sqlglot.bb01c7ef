@@ -3331,7 +3331,7 @@ class Reduce(Func):
 
 
 class RegexpLike(Func):
-    arg_types = {"this": True, "expression": True, "flag": False}
+    arg_types = {'this': True, 'expression': True, 'flag': False}
 
 
 class RegexpILike(Func):
