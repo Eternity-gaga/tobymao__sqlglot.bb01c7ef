@@ -132,12 +132,7 @@ class Step:
 
         def extract_agg_operands(expression):
             for agg in expression.find_all(exp.AggFunc):
-                for operand in agg.unnest_operands():
-                    if isinstance(operand, exp.Column):
-                        continue
-                    if operand not in operands:
-                        operands[operand] = f"_a_{next(sequence)}"
-                    operand.replace(exp.column(operands[operand], quoted=True))
+                pass
 
         for e in expression.expressions:
             if e.find(exp.AggFunc):
@@ -173,11 +168,6 @@ class Step:
             aggregate.group = {
                 f"_g{i}": e for i, e in enumerate(group.expressions if group else [])
             }
-            for projection in projections:
-                for i, e in aggregate.group.items():
-                    for child, _, _ in projection.walk():
-                        if child == e:
-                            child.replace(exp.column(i, step.name))
             aggregate.add_dependency(step)
             step = aggregate
 
