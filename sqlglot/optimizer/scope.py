@@ -626,5 +626,3 @@ def walk_in_scope(expression, bfs=True):
             prune = True
         elif isinstance(node, exp.Subquery) and isinstance(parent, (exp.From, exp.Join)):
             prune = True
-        elif isinstance(node, exp.Subqueryable):
-            prune = True
