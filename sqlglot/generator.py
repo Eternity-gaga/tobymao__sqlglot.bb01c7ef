@@ -479,10 +479,8 @@ class Generator:
         return "UNIQUE"
 
     def create_sql(self, expression: exp.Create) -> str:
-        kind = self.sql(expression, "kind").upper()
         properties = expression.args.get("properties")
         properties_exp = expression.copy()
-        properties_locs = self.locate_properties(properties) if properties else {}
         if properties_locs.get(exp.Properties.Location.POST_SCHEMA_ROOT) or properties_locs.get(
             exp.Properties.Location.POST_SCHEMA_WITH
         ):
@@ -496,14 +494,11 @@ class Generator:
                 ),
             )
         if kind == "TABLE" and properties_locs.get(exp.Properties.Location.PRE_SCHEMA):
-            this_name = self.sql(expression.this, "this")
             this_properties = self.properties(
                 exp.Properties(expressions=properties_locs[exp.Properties.Location.PRE_SCHEMA]),
                 wrapped=False,
             )
-            this_schema = f"({self.expressions(expression.this)})"
             this = f"{this_name}, {this_properties} {this_schema}"
-            properties_sql = ""
         else:
             this = self.sql(expression, "this")
             properties_sql = self.sql(properties_exp, "properties")
@@ -519,13 +514,8 @@ class Generator:
         transient = (
             " TRANSIENT" if self.CREATE_TRANSIENT and expression.args.get("transient") else ""
         )
-        external = " EXTERNAL" if expression.args.get("external") else ""
-        replace = " OR REPLACE" if expression.args.get("replace") else ""
         exists_sql = " IF NOT EXISTS" if expression.args.get("exists") else ""
-        unique = " UNIQUE" if expression.args.get("unique") else ""
         materialized = " MATERIALIZED" if expression.args.get("materialized") else ""
-        set_ = " SET" if expression.args.get("set") else ""
-        multiset = " MULTISET" if expression.args.get("multiset") else ""
         global_temporary = " GLOBAL TEMPORARY" if expression.args.get("global_temporary") else ""
         volatile = " VOLATILE" if expression.args.get("volatile") else ""
         data = expression.args.get("data")
@@ -542,22 +532,14 @@ class Generator:
             statistics = " AND STATISTICS"
         else:
             statistics = " AND NO STATISTICS"
-        no_primary_index = " NO PRIMARY INDEX" if expression.args.get("no_primary_index") else ""
 
         indexes = expression.args.get("indexes")
         index_sql = ""
         if indexes:
-            indexes_sql = []
             for index in indexes:
-                ind_unique = " UNIQUE" if index.args.get("unique") else ""
                 ind_primary = " PRIMARY" if index.args.get("primary") else ""
                 ind_amp = " AMP" if index.args.get("amp") else ""
                 ind_name = f" {index.name}" if index.name else ""
-                ind_columns = (
-                    f' ({self.expressions(index, key="columns", flat=True)})'
-                    if index.args.get("columns")
-                    else ""
-                )
                 if index.args.get("primary") and properties_locs.get(
                     exp.Properties.Location.POST_INDEX
                 ):
@@ -601,8 +583,6 @@ class Generator:
         no_schema_binding = (
             " WITH NO SCHEMA BINDING" if expression.args.get("no_schema_binding") else ""
         )
-
-        post_expression_modifiers = "".join((data, statistics, no_primary_index))
 
         expression_sql = f"CREATE{modifiers} {kind}{exists_sql} {this}{properties_sql}{expression_sql}{post_expression_modifiers}{index_sql}{no_schema_binding}"
         return self.prepend_ctes(expression, expression_sql)
