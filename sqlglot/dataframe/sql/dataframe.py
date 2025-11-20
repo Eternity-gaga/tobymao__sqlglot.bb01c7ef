@@ -65,10 +65,6 @@ class DataFrame:
     def __getattr__(self, column_name: str) -> Column:
         return self[column_name]
 
-    def __getitem__(self, column_name: str) -> Column:
-        column_name = f"{self.branch_id}.{column_name}"
-        return Column(column_name)
-
     def __copy__(self):
         return self.copy()
 
@@ -227,17 +223,6 @@ class DataFrame:
         new_df.pending_hints.append(hint_expression)
         return new_df
 
-    def _set_operation(self, klass: t.Callable, other: DataFrame, distinct: bool):
-        other_df = other._convert_leaf_to_cte()
-        base_expression = self.expression.copy()
-        base_expression = self._add_ctes_to_expression(base_expression, other_df.expression.ctes)
-        all_ctes = base_expression.ctes
-        other_df.expression.set("with", None)
-        base_expression.set("with", None)
-        operation = klass(this=base_expression, distinct=distinct, expression=other_df.expression)
-        operation.set("with", exp.With(expressions=all_ctes))
-        return self.copy(expression=operation)._convert_leaf_to_cte()
-
     def _cache(self, storage_level: str):
         df = self._convert_leaf_to_cte()
         df.expression.ctes[-1].set("cache_storage_level", storage_level)
@@ -267,86 +252,6 @@ class DataFrame:
     def _create_hash_from_expression(cls, expression: exp.Select):
         value = expression.sql(dialect="spark").encode("utf-8")
         return f"t{zlib.crc32(value)}"[:6]
-
-    def _get_select_expressions(
-        self,
-    ) -> t.List[t.Tuple[t.Union[t.Type[exp.Cache], OutputExpressionContainer], exp.Select]]:
-        select_expressions: t.List[
-            t.Tuple[t.Union[t.Type[exp.Cache], OutputExpressionContainer], exp.Select]
-        ] = []
-        main_select_ctes: t.List[exp.CTE] = []
-        for cte in self.expression.ctes:
-            cache_storage_level = cte.args.get("cache_storage_level")
-            if cache_storage_level:
-                select_expression = cte.this.copy()
-                select_expression.set("with", exp.With(expressions=copy(main_select_ctes)))
-                select_expression.set("cte_alias_name", cte.alias_or_name)
-                select_expression.set("cache_storage_level", cache_storage_level)
-                select_expressions.append((exp.Cache, select_expression))
-            else:
-                main_select_ctes.append(cte)
-        main_select = self.expression.copy()
-        if main_select_ctes:
-            main_select.set("with", exp.With(expressions=main_select_ctes))
-        expression_select_pair = (type(self.output_expression_container), main_select)
-        select_expressions.append(expression_select_pair)  # type: ignore
-        return select_expressions
-
-    def sql(self, dialect="spark", optimize=True, **kwargs) -> t.List[str]:
-        df = self._resolve_pending_hints()
-        select_expressions = df._get_select_expressions()
-        output_expressions: t.List[t.Union[exp.Select, exp.Cache, exp.Drop]] = []
-        replacement_mapping: t.Dict[exp.Identifier, exp.Identifier] = {}
-        for expression_type, select_expression in select_expressions:
-            select_expression = select_expression.transform(replace_id_value, replacement_mapping)
-            if optimize:
-                select_expression = optimize_func(select_expression)
-            select_expression = df._replace_cte_names_with_hashes(select_expression)
-            expression: t.Union[exp.Select, exp.Cache, exp.Drop]
-            if expression_type == exp.Cache:
-                cache_table_name = df._create_hash_from_expression(select_expression)
-                cache_table = exp.to_table(cache_table_name)
-                original_alias_name = select_expression.args["cte_alias_name"]
-
-                replacement_mapping[exp.to_identifier(original_alias_name)] = exp.to_identifier(  # type: ignore
-                    cache_table_name
-                )
-                sqlglot.schema.add_table(
-                    cache_table_name,
-                    {
-                        expression.alias_or_name: expression.type.sql("spark")
-                        for expression in select_expression.expressions
-                    },
-                )
-                cache_storage_level = select_expression.args["cache_storage_level"]
-                options = [
-                    exp.Literal.string("storageLevel"),
-                    exp.Literal.string(cache_storage_level),
-                ]
-                expression = exp.Cache(
-                    this=cache_table, expression=select_expression, lazy=True, options=options
-                )
-                # We will drop the "view" if it exists before running the cache table
-                output_expressions.append(exp.Drop(this=cache_table, exists=True, kind="VIEW"))
-            elif expression_type == exp.Create:
-                expression = df.output_expression_container.copy()
-                expression.set("expression", select_expression)
-            elif expression_type == exp.Insert:
-                expression = df.output_expression_container.copy()
-                select_without_ctes = select_expression.copy()
-                select_without_ctes.set("with", None)
-                expression.set("expression", select_without_ctes)
-                if select_expression.ctes:
-                    expression.set("with", exp.With(expressions=select_expression.ctes))
-            elif expression_type == exp.Select:
-                expression = select_expression
-            else:
-                raise ValueError(f"Invalid expression type: {expression_type}")
-            output_expressions.append(expression)
-
-        return [
-            expression.sql(**{"dialect": dialect, **kwargs}) for expression in output_expressions
-        ]
 
     def copy(self, **kwargs) -> DataFrame:
         return DataFrame(**object_to_dict(self, **kwargs))
@@ -397,11 +302,6 @@ class DataFrame:
         return self.copy(expression=self.expression.where(col.expression))
 
     filter = where
-
-    @operation(Operation.GROUP_BY)
-    def groupBy(self, *cols, **kwargs) -> GroupedData:
-        columns = self._ensure_and_normalize_cols(cols)
-        return GroupedData(self, columns, self.last_op)
 
     @operation(Operation.SELECT)
     def agg(self, *exprs, **kwargs) -> DataFrame:
@@ -549,10 +449,6 @@ class DataFrame:
     @operation(Operation.FROM)
     def intersect(self, other: DataFrame) -> DataFrame:
         return self._set_operation(exp.Intersect, other, True)
-
-    @operation(Operation.FROM)
-    def intersectAll(self, other: DataFrame) -> DataFrame:
-        return self._set_operation(exp.Intersect, other, False)
 
     @operation(Operation.FROM)
     def exceptAll(self, other: DataFrame) -> DataFrame:
@@ -741,10 +637,6 @@ class DataFrame:
         ]
         return self.copy().select(*new_columns, append=False)
 
-    @operation(Operation.LIMIT)
-    def limit(self, num: int) -> DataFrame:
-        return self.copy(expression=self.expression.limit(num))
-
     @operation(Operation.NO_OP)
     def hint(self, name: str, *parameters: t.Optional[t.Union[str, int]]) -> DataFrame:
         parameter_list = ensure_list(parameters)
@@ -768,10 +660,6 @@ class DataFrame:
     def coalesce(self, numPartitions: int) -> DataFrame:
         num_partitions = Column.ensure_cols([numPartitions])
         return self._hint("coalesce", num_partitions)
-
-    @operation(Operation.NO_OP)
-    def cache(self) -> DataFrame:
-        return self._cache(storage_level="MEMORY_AND_DISK")
 
     @operation(Operation.NO_OP)
     def persist(self, storageLevel: str = "MEMORY_AND_DISK_SER") -> DataFrame:
