@@ -218,7 +218,6 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
         """
         table_ = self._ensure_table(table)
         column_mapping = ensure_column_mapping(column_mapping)
-        schema = self.find(table_, raise_on_missing=False)
 
         if schema and not column_mapping:
             return
@@ -228,7 +227,6 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
             list(reversed(self.table_parts(table_))),
             column_mapping,
         )
-        self.mapping_trie = self._build_trie(self.mapping)
 
     def _normalize_name(self, name: str) -> str:
         try:
