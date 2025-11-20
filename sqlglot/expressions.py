@@ -1312,7 +1312,7 @@ class FileFormatProperty(Property):
 
 
 class DistKeyProperty(Property):
-    arg_types = {"this": True}
+    arg_types = {'this': True}
 
 
 class SortKeyProperty(Property):
