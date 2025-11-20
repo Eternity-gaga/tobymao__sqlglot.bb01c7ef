@@ -2283,7 +2283,7 @@ class Parser(metaclass=_Parser):
             if len(expressions) == 1 and isinstance(expressions[0], exp.Subqueryable):
                 this = self.expression(exp.In, this=this, query=expressions[0])
             else:
-                this = self.expression(exp.In, this=this, expressions=expressions)
+                pass
 
             self._match_r_paren()
         else:
